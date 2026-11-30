@@ -80,10 +80,6 @@ int main()
 	std::string vertexShaderCode;
 	std::string fragmentShaderCode;
 
-	//int shaderType = 0;
-	// - 0 for Flat
-	// - 1 for Phong
-	// - 2 for Phong + Refraction (water)
 	try
 	{
 		vertexShaderCode = readShaderFile("shaders/shader.vert");
@@ -92,6 +88,7 @@ int main()
 		// -- Flat Shader (for cursor)
 		// -- Regular Phong (for opaque objects)
 		// -- Phong + Refraction (for water)
+		// [CURRENTLY HANDLED BY PASSING A UNIFORM INT FOR A CONDITIONAL IN THE FRAGMENT SHADER]
 	}
 	catch (const std::exception &error)
 	{
@@ -221,9 +218,20 @@ int main()
 	const GLint colorLocation =
 		glGetUniformLocation(shaderProgram, "objectColor");
 
+	// For phong normals
+	const GLint cameraPos =
+		glGetUniformLocation(shaderProgram, "viewPos");
+	
+	// A boolean in the fragment shader that'll dictate whether to use flat normals
+	// which are calculated via screen-space or to use the interpolated normals
+	// -- this exists because our cubes were rendering "softly" and using the "flat"
+	// -- keyword would make the triangles show up.
+	const GLint isFlat = glGetUniformLocation(shaderProgram, "isFlat");
+
 	// Might be performance expensive(?) but kind of like a cheap way to hotswap fragments and vertex shaders
 	// by using an int, which'll go into a switch statement within the .vert and .frag code.
-	GLint shaderTypeInt = glGetUniformLocation(shaderProgram, "shaderType");
+	const GLint shaderType = glGetUniformLocation(shaderProgram, "shaderType");
+	
 
 	glEnable(GL_DEPTH_TEST);
 
@@ -255,6 +263,8 @@ int main()
 
 		int framebufferWidth;
 		int framebufferHeight;
+
+
 
 		glfwGetFramebufferSize(
 			window,
@@ -297,21 +307,24 @@ int main()
 		glUniformMatrix4fv(
 			projectionLocation, 1, GL_FALSE, glm::value_ptr(projection));
 
+		glUniform3fv(cameraPos, 1, glm::value_ptr(camera.getPosition()));
+
 		// draw triangle
 		//shaderType = 0; // Flat Triangle
-		glUniform1i(shaderTypeInt, 0);
+		glUniform1i(shaderType, 0);
 
 		glUniform3f(colorLocation, 1.0f, 0.5f, 0.2f);
 		glBindVertexArray(VAO);
 		glDrawArrays(GL_TRIANGLES, 0, 3);
 
 		// draw cubes
-		glUniform1i(shaderTypeInt, 1);
+		glUniform1i(shaderType, 1);
+		glUniform1i(isFlat, true);
 		drawObjects(shaderProgram);
 		updateObjects(deltaTime);
 
 		// draw cursor
-		glUniform1i(shaderTypeInt, 0);
+		glUniform1i(shaderType, 0);
 		const glm::mat4 cursorModel = glm::translate(glm::mat4(1.0f), cursorPosition);
 		glUniformMatrix4fv(modelLocation, 1, GL_FALSE, glm::value_ptr(cursorModel));
 		glUniform3f(colorLocation, 1.0f, 0.0f, 0.0f);
@@ -343,7 +356,7 @@ void processInput(GLFWwindow *window, Camera &camera, float deltaTime, glm::vec3
 	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
 		glfwSetWindowShouldClose(window, true);
 
-	// spawn cube on p
+	// spawn cube on f - from camera view sent forward.
 	static bool fWasPressed = false; // static allows the bool is change and not reset on each processInput call
 	const bool fIsPressed = glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS;
 	if (fIsPressed && !fWasPressed)
