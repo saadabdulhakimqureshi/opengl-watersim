@@ -83,6 +83,10 @@ int main()
 	{
 		vertexShaderCode = readShaderFile("shaders/shader.vert");
 		fragmentShaderCode = readShaderFile("shaders/shader.frag");
+		// Make more shaders
+		// -- Flat Shader (for cursor)
+		// -- Regular Phong (for opaque objects)
+		// -- Phong + Refraction (for water)
 	}
 	catch (const std::exception &error)
 	{
