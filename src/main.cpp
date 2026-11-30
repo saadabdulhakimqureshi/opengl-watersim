@@ -309,22 +309,26 @@ int main()
 
 		glUniform3fv(cameraPos, 1, glm::value_ptr(camera.getPosition()));
 
-		// draw triangle
-		//shaderType = 0; // Flat Triangle
+		// Adjust shader type to Flat
 		glUniform1i(shaderType, 0);
-
+		
+		// draw triangle
 		glUniform3f(colorLocation, 1.0f, 0.5f, 0.2f);
 		glBindVertexArray(VAO);
 		glDrawArrays(GL_TRIANGLES, 0, 3);
 
-		// draw cubes
+		// Adjust shader type to Phong, and shade normals flat
 		glUniform1i(shaderType, 1);
 		glUniform1i(isFlat, true);
+
+		// draw cubes
 		drawObjects(shaderProgram);
 		updateObjects(deltaTime);
 
-		// draw cursor
+		// Adjust shader type to flat.
 		glUniform1i(shaderType, 0);
+
+		// draw cursor
 		const glm::mat4 cursorModel = glm::translate(glm::mat4(1.0f), cursorPosition);
 		glUniformMatrix4fv(modelLocation, 1, GL_FALSE, glm::value_ptr(cursorModel));
 		glUniform3f(colorLocation, 1.0f, 0.0f, 0.0f);
