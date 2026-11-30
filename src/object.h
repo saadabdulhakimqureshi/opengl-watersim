@@ -47,8 +47,18 @@ public:
     {
         return mass;
     }
+    
+    float getRestitution() const
+    {
+        return restitution;
+    }
 
     BoundingRegion getBoundingRegion() const;
+
+    void setPosition(const glm::vec3 &position)
+    {
+        this->position = position;
+    }
 
     void setScale(const glm::vec3 &scale)
     {
@@ -82,7 +92,7 @@ protected:
     glm::vec3 acceleration{0.0f};
     glm::vec3 pendingAcceleration{0.0f};
     glm::float32 mass{0.1};
-
+    float restitution = 0.3f;
     BoundingRegion localBounds;
 
 private:
