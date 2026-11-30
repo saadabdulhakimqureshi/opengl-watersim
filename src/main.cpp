@@ -79,11 +79,16 @@ int main()
 	// read shader files
 	std::string vertexShaderCode;
 	std::string fragmentShaderCode;
+
+	//int shaderType = 0;
+	// - 0 for Flat
+	// - 1 for Phong
+	// - 2 for Phong + Refraction (water)
 	try
 	{
 		vertexShaderCode = readShaderFile("shaders/shader.vert");
 		fragmentShaderCode = readShaderFile("shaders/shader.frag");
-		// Make more shaders
+		// Make more shaders, or find a way to make fragment switch between which is which?
 		// -- Flat Shader (for cursor)
 		// -- Regular Phong (for opaque objects)
 		// -- Phong + Refraction (for water)
@@ -216,6 +221,10 @@ int main()
 	const GLint colorLocation =
 		glGetUniformLocation(shaderProgram, "objectColor");
 
+	// Might be performance expensive(?) but kind of like a cheap way to hotswap fragments and vertex shaders
+	// by using an int, which'll go into a switch statement within the .vert and .frag code.
+	GLint shaderTypeInt = glGetUniformLocation(shaderProgram, "shaderType");
+
 	glEnable(GL_DEPTH_TEST);
 
 	double lastFrame = glfwGetTime();
@@ -289,15 +298,20 @@ int main()
 			projectionLocation, 1, GL_FALSE, glm::value_ptr(projection));
 
 		// draw triangle
+		//shaderType = 0; // Flat Triangle
+		glUniform1i(shaderTypeInt, 0);
+
 		glUniform3f(colorLocation, 1.0f, 0.5f, 0.2f);
 		glBindVertexArray(VAO);
 		glDrawArrays(GL_TRIANGLES, 0, 3);
 
 		// draw cubes
+		glUniform1i(shaderTypeInt, 1);
 		drawObjects(shaderProgram);
 		updateObjects(deltaTime);
 
 		// draw cursor
+		glUniform1i(shaderTypeInt, 0);
 		const glm::mat4 cursorModel = glm::translate(glm::mat4(1.0f), cursorPosition);
 		glUniformMatrix4fv(modelLocation, 1, GL_FALSE, glm::value_ptr(cursorModel));
 		glUniform3f(colorLocation, 1.0f, 0.0f, 0.0f);
