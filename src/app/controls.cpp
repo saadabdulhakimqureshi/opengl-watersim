@@ -16,7 +16,7 @@ namespace
     constexpr float SPLASH_STRENGTH = 0.2f; // height added at the center, in world units
 }
 
-void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor,
+void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor, World &world,
                     const Water &water, std::vector<WaterDisturbance> &disturbances, float deltaTime)
 {
     if (input.isDown(GLFW_KEY_ESCAPE))
@@ -25,8 +25,8 @@ void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor
     // spawn a cube on F, from the camera view, sent forward
     if (input.wasPressed(GLFW_KEY_F))
     {
-        Cube *cube = spawnCube(camera.getPosition() + camera.getForward() * 1.0f);
-        applyForceToObject(*cube, camera.getForward(), 100.0f, deltaTime);
+        Entity &cube = world.spawnCube(camera.getPosition() + camera.getForward() * 1.0f);
+        cube.body.applyForce(camera.getForward(), 100.0f, deltaTime);
     }
 
     // camera movement (walking around)
@@ -67,7 +67,7 @@ void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor
 
     // spawn a cube on P, at the cursor
     if (input.wasPressed(GLFW_KEY_P))
-        spawnCube(cursor.getPosition());
+        world.spawnCube(cursor.getPosition());
 
     // splash the water at the cursor on B
     if (input.wasPressed(GLFW_KEY_B))

@@ -21,7 +21,7 @@ GLuint loadShader(const char *vertexPath, const char *fragmentPath);
 //   if (!shader.load("shaders/scene/scene.vert", "shaders/scene/object.frag")) ...
 //   shader.use();
 //   shader.setMat4("view", view);
-//   drawObjects(shader.id());      // code that still takes a raw program id
+//   someLegacyCode(shader.id());   // code that still takes a raw program id
 //
 // The setters make this program current before setting the uniform, so they are safe to call in any order.
 // A uniform name that doesn't exist in the program (or was optimized out because the shader never uses it)

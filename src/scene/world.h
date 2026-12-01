@@ -1,28 +1,52 @@
 #pragma once
 
-#include <glm/glm.hpp>
-#include "scene/object.h"
-#include "scene/cube.h"
+#include <memory>
+#include <vector>
 
-struct Manifold
-{
-    Object *A = nullptr;
-    Object *B = nullptr;
-    glm::vec3 normal{0.0f};
-    float penetration = 0.0f;
-};
+#include <glm/glm.hpp>
+
+#include "graphics/mesh.h"
+#include "scene/entity.h"
 
 class Shader;
 
-// mesh specific spawning
-Cube *spawnCube(const glm::vec3 &position);
+// Owns the entities, gravity and the physics step.
+//
+//   World world;
+//   world.initialize();               // after the GL context exists
+//   Entity &box = world.spawnCube(p);
+//   each frame: world.step(dt); world.draw(shader);
+class World
+{
+public:
+    World() = default;
+    ~World() { cleanup(); }
 
-// base object class
-void drawObjects(const Shader &shader);
-void cleanupObjects();
-void listObjects();
-void updateObjects(float deltaTime);
-void applyForceToObject(Object &object, glm::vec3 force, float magnitude, float deltaTime);
-bool detectCollision(Manifold &collision);
-void resolveCollision(const Manifold &collision);
-void positionalCorrection(const Manifold &collision);
+    World(const World &) = delete;
+    World &operator=(const World &) = delete;
+
+    void initialize();
+    void cleanup();
+
+    // A box of the given size (full dimensions) centered on `position`. mass <= 0 makes it immovable.
+    Entity &spawnBox(const glm::vec3 &position, const glm::vec3 &size, float mass);
+    // The default small movable cube.
+    Entity &spawnCube(const glm::vec3 &position);
+
+    // Applies gravity, integrates every body and resolves collisions between them.
+    void step(float deltaTime);
+    void draw(const Shader &shader) const;
+
+    std::vector<std::unique_ptr<Entity>> &entities() { return entityList; }
+    const std::vector<std::unique_ptr<Entity>> &entities() const { return entityList; }
+
+    const glm::vec3 &getGravity() const { return gravity; }
+    void setGravity(const glm::vec3 &g) { gravity = g; }
+
+    void list() const; // prints every entity position (debug)
+
+private:
+    std::vector<std::unique_ptr<Entity>> entityList;
+    glm::vec3 gravity{0.0f, -9.81f, 0.0f};
+    Mesh cubeMesh; // shared by every entity
+};

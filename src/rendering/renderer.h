@@ -8,6 +8,7 @@ class Camera;
 class Water;
 class Cursor;
 class Environment;
+class World;
 
 // Owns the scene shader programs and the per-frame draw setup.
 //
@@ -17,7 +18,7 @@ class Environment;
 //     renderer.beginReflection(camera, width, height, waterLevel);  // then drawEnvironment + drawObjects, mirrored
 //     renderer.beginFrame(camera, width, height);   // viewport, clear, view/projection/viewPos
 //     renderer.drawEnvironment(environment, waterLevel);  // pond floor, walls, terrain
-//     renderer.drawObjects();                       // lit rigid bodies
+//     renderer.drawObjects(world);                  // lit entities
 //     renderer.drawCursor(cursor);                  // unlit marker
 //     renderer.drawWater(water, floorY);           // draws the scene copy plus the refracting water, so draw last
 //
@@ -41,7 +42,7 @@ public:
     void beginReflection(const Camera &camera, int framebufferWidth, int framebufferHeight, float waterLevel);
     void beginFrame(const Camera &camera, int framebufferWidth, int framebufferHeight);
     void drawEnvironment(const Environment &environment, float waterLevel) const;
-    void drawObjects() const;
+    void drawObjects(const World &world) const;
     void drawCursor(const Cursor &cursor) const;
     void drawWater(const Water &water, float floorY) const;
 

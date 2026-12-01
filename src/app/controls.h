@@ -6,6 +6,7 @@ class Window;
 class Input;
 class Camera;
 class Cursor;
+class World;
 class Water;
 struct WaterDisturbance;
 
@@ -18,5 +19,5 @@ struct WaterDisturbance;
 //   P              spawn a cube at the cursor
 //   F              spawn a cube at the camera and throw it forward
 //   B              splash the water at the cursor (appends to `disturbances`)
-void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor,
+void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor, World &world,
                     const Water &water, std::vector<WaterDisturbance> &disturbances, float deltaTime);

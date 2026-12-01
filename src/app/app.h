@@ -9,6 +9,7 @@
 #include "rendering/renderer.h"
 #include "scene/cursor.h"
 #include "scene/environment.h"
+#include "scene/world.h"
 
 class Input;
 
@@ -53,6 +54,7 @@ private:
     Renderer renderer;
     Water water;
     Environment environment;
+    World world;
 
     // Disturbances (splashes) collected this frame, consumed by water.update().
     std::vector<WaterDisturbance> disturbances;

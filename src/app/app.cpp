@@ -2,7 +2,6 @@
 
 #include "app/controls.h"
 #include "app/input.h"
-#include "scene/world.h"
 
 #include <glm/glm.hpp>
 
@@ -45,6 +44,7 @@ bool App::init()
 
     input = std::make_unique<Input>(window.handle());
     cursor.initialize();
+    world.initialize();
     setupScene();
 
     initialized = true;
@@ -54,15 +54,9 @@ bool App::init()
 // Spawns the starting objects. The invisible floor cube is the pond floor's collider (its top is at FLOOR_Y).
 void App::setupScene()
 {
-    Cube *floor = spawnCube(glm::vec3(0.0f, FLOOR_Y - 0.5f, 0.0f)); // 1 unit tall, so its top is at FLOOR_Y
-
-    if (floor)
-    {
-        floor->setScale(glm::vec3(POND_SIZE, 1.0f, POND_SIZE));
-        floor->setMass(0.0f);
-        floor->setColor(glm::vec3(1.0f));
-        floor->setVisible(false); // the Environment draws the floor; this cube is only its collider
-    }
+    Entity &floor = world.spawnBox(glm::vec3(0.0f, FLOOR_Y - 0.5f, 0.0f), // 1 unit tall, so its top is at FLOOR_Y
+                                   glm::vec3(POND_SIZE, 1.0f, POND_SIZE), 0.0f);
+    floor.visible = false; // the Environment draws the floor; this box is only its collider
 }
 
 void App::run()
@@ -82,7 +76,7 @@ void App::run()
 
         input->update();
         disturbances.clear();
-        handleControls(window, *input, camera, cursor, water, disturbances, deltaTime);
+        handleControls(window, *input, camera, cursor, world, water, disturbances, deltaTime);
         if (window.shouldClose())
             break;
 
@@ -101,12 +95,12 @@ void App::run()
 
         renderer.beginReflection(camera, framebufferWidth, framebufferHeight, WATER_LEVEL);
         renderer.drawEnvironment(environment, WATER_LEVEL);
-        renderer.drawObjects();
+        renderer.drawObjects(world);
 
         renderer.beginFrame(camera, framebufferWidth, framebufferHeight);
         renderer.drawEnvironment(environment, WATER_LEVEL);
-        renderer.drawObjects();
-        updateObjects(deltaTime);
+        renderer.drawObjects(world);
+        world.step(deltaTime);
         renderer.drawCursor(cursor);
         renderer.drawWater(water, FLOOR_Y); // blended over everything opaque, so last
 
@@ -124,5 +118,5 @@ void App::shutdown()
     environment.cleanup();
     renderer.cleanup();
     cursor.cleanup();
-    cleanupObjects();
+    world.cleanup();
 }

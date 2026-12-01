@@ -156,6 +156,22 @@ MeshData makeFullscreenQuad()
     return data;
 }
 
+void appendQuad(MeshData &data, const glm::vec3 &a, const glm::vec3 &b, const glm::vec3 &c, const glm::vec3 &d,
+                const glm::vec3 &n)
+{
+    const unsigned int first = static_cast<unsigned int>(data.vertices.size() / 6);
+
+    for (const glm::vec3 &p : {a, b, c, d})
+        data.vertices.insert(data.vertices.end(), {p.x, p.y, p.z, n.x, n.y, n.z});
+
+    data.indices.insert(data.indices.end(), {first, first + 1, first + 2, first, first + 2, first + 3});
+}
+
+void appendGroundQuad(MeshData &data, float x0, float z0, float x1, float z1, float y)
+{
+    appendQuad(data, {x0, y, z0}, {x0, y, z1}, {x1, y, z1}, {x1, y, z0}, {0.0f, 1.0f, 0.0f});
+}
+
 MeshData makeCube()
 {
     MeshData data;
@@ -178,19 +194,12 @@ MeshData makeCube()
 
     for (const Face &face : faces)
     {
-        const unsigned int first = static_cast<unsigned int>(data.vertices.size() / 6);
-
-        const glm::vec3 corners[4] = {
-            0.5f * (face.n - face.u - face.v),
-            0.5f * (face.n + face.u - face.v),
-            0.5f * (face.n + face.u + face.v),
-            0.5f * (face.n - face.u + face.v)};
-
-        for (const glm::vec3 &p : corners)
-            data.vertices.insert(data.vertices.end(), {p.x, p.y, p.z, face.n.x, face.n.y, face.n.z});
-
-        data.indices.insert(data.indices.end(),
-                            {first, first + 1, first + 2, first, first + 2, first + 3});
+        appendQuad(data,
+                   0.5f * (face.n - face.u - face.v),
+                   0.5f * (face.n + face.u - face.v),
+                   0.5f * (face.n + face.u + face.v),
+                   0.5f * (face.n - face.u + face.v),
+                   face.n);
     }
 
     return data;

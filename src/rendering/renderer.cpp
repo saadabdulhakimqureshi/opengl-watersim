@@ -148,7 +148,7 @@ void Renderer::drawEnvironment(const Environment &environment, float waterLevel)
     environment.render();
 }
 
-void Renderer::drawObjects() const
+void Renderer::drawObjects(const World &world) const
 {
     // TEMPORARY appearance values.
     object.setVec3("lightPos", lightPos);
@@ -157,7 +157,7 @@ void Renderer::drawObjects() const
     object.setFloat("specularStrength", 0.5f);
     object.setFloat("shininess", 32.0f);
 
-    ::drawObjects(object); // the free function in scene/world.h, not this member
+    world.draw(object);
 }
 
 void Renderer::drawCursor(const Cursor &cursor) const

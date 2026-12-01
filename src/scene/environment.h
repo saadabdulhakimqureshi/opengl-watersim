@@ -16,6 +16,10 @@ struct EnvironmentParams
     float terrainSize = 40.0f;  // width and depth of the whole terrain square, centered on the pond
     float textureScale = 0.25f; // texture repeats per world unit (sampled from world XZ in terrain.frag)
 
+    // Colors of the generated sand texture (used when no image is loaded).
+    glm::vec3 sandDark{0.45f, 0.38f, 0.28f};
+    glm::vec3 sandLight{0.80f, 0.72f, 0.55f};
+
     // Image for the ground and floor, relative to the working directory (e.g. "assets/sand.png").
     // Empty, or a file that fails to load, falls back to a generated sand texture.
     std::string texturePath;
