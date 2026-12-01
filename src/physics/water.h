@@ -63,6 +63,8 @@ public:
     // CPU copy of the height texture. The copy lags the GPU by about one frame (async PBO readback).
     // Outside the pond, or before the first readback, this is the resting water level (center.y).
     float sampleHeight(const glm::vec3 &worldPosition) const;
+
+    glm::vec2 sampleGradient(const glm::vec3 &worldPosition) const;
     void render() const;
     void cleanup();
 

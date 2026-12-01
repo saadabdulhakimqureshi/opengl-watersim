@@ -37,9 +37,19 @@ void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const B
     const float totalVolume = body.size.x * body.size.y * body.size.z;
     const float submergedFraction = submergedVolume / totalVolume;
 
+    // upward movement
     // Archimedes: F = density * g * displaced volume, as an acceleration a = F / m.
     const float upward = params.fluidDensity * params.gravity * submergedVolume / body.getMass();
     body.applyAcceleration(glm::vec3(0.0f, upward, 0.0f));
+
+    // wave based movement
+    const glm::vec2 slope = water.sampleGradient(body.position);
+
+    glm::vec3 waveAcceleration = glm::vec3(-slope.x, 0.0f, -slope.y) * params.gravity * submergedFraction;
+
+    waveAcceleration = glm::clamp(waveAcceleration, glm::vec3(-5.0f), glm::vec3(5.0f));
+
+    body.applyAcceleration(waveAcceleration);
 
     // Drag only while in the water, scaled by how much of the body is in it.
     body.applyAcceleration(-body.getVelocity() * params.linearDrag * submergedFraction);
