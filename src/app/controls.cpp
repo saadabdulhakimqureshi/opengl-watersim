@@ -4,11 +4,20 @@
 
 #include "rendering/camera.h"
 #include "app/cursor.h"
+#include "physics/water.h"
 #include "scene/world.h"
 #include "app/input.h"
 #include "app/window.h"
 
-void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor, float deltaTime)
+namespace
+{
+    // Debug splash. Defaults only; change them here to tune the splash.
+    constexpr float SPLASH_RADIUS = 0.03f; // UV units (3% of the pond width)
+    constexpr float SPLASH_STRENGTH = 0.2f; // height added at the center, in world units
+}
+
+void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor,
+                    const Water &water, std::vector<WaterDisturbance> &disturbances, float deltaTime)
 {
     if (input.isDown(GLFW_KEY_ESCAPE))
         window.requestClose();
@@ -59,6 +68,10 @@ void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor
     // spawn a cube on P, at the cursor
     if (input.wasPressed(GLFW_KEY_P))
         spawnCube(cursor.getPosition());
+
+    // splash the water at the cursor on B
+    if (input.wasPressed(GLFW_KEY_B))
+        disturbances.push_back({water.worldToUV(cursor.getPosition()), SPLASH_RADIUS, SPLASH_STRENGTH});
 
     // look around while the right mouse button is held
     if (input.isMouseDown(GLFW_MOUSE_BUTTON_RIGHT))

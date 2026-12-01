@@ -37,6 +37,18 @@ public:
     bool initialize();
     void setParams(const WaterParams &newParams) { params = newParams; }
     const WaterParams &getParams() const { return params; }
+
+    // World position of the water's center (the surface plane sits at center.y).
+    // The surface spans params.pondSize in x and z around it.
+    void setCenter(const glm::vec3 &newCenter) { center = newCenter; }
+    const glm::vec3 &getCenter() const { return center; }
+
+    // Model matrix to draw the surface mesh at its place in the world.
+    glm::mat4 modelMatrix() const;
+
+    // Maps a world position to sim-texture UV [0,1]: u runs along +x, v along +z.
+    // Use this one mapping everywhere (disturbances, buoyancy, caustics).
+    glm::vec2 worldToUV(const glm::vec3 &worldPosition) const;
     void update(const std::vector<WaterDisturbance> &disturbances, float dt);
     void render() const;
     void cleanup();
@@ -47,6 +59,7 @@ private:
     static constexpr int RESOLUTION = 256;
 
     WaterParams params;
+    glm::vec3 center{0.0f};
 
     // World-space distance between neighboring simulation texels.
     float texelWorldSize() const { return params.pondSize / (RESOLUTION - 1); }

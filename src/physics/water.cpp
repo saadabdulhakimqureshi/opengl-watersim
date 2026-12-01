@@ -3,6 +3,8 @@
 
 #include <iostream>
 
+#include <glm/gtc/matrix_transform.hpp>
+
 bool Water::initialize()
 {
     surface.upload(makeGrid(params.pondSize, RESOLUTION, 0.0f), {3, 2});
@@ -222,6 +224,18 @@ void Water::simulationPass(GLuint shader)
 void Water::swapBuffers()
 {
     currentBuffer = 1 - currentBuffer;
+}
+
+glm::mat4 Water::modelMatrix() const
+{
+    return glm::translate(glm::mat4(1.0f), center);
+}
+
+glm::vec2 Water::worldToUV(const glm::vec3 &worldPosition) const
+{
+    return glm::vec2(
+        (worldPosition.x - center.x) / params.pondSize + 0.5f,
+        (worldPosition.z - center.z) / params.pondSize + 0.5f);
 }
 
 GLuint Water::getWaterTexture() const

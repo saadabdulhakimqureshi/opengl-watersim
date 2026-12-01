@@ -1,9 +1,13 @@
 #pragma once
 
+#include <vector>
+
 class Window;
 class Input;
 class Camera;
 class Cursor;
+class Water;
+struct WaterDisturbance;
 
 // Maps this frame's input to actions. Call once per frame after Input::update().
 //
@@ -13,4 +17,6 @@ class Cursor;
 //   J/L, K/I, H/Y  move the cursor along x, y, z
 //   P              spawn a cube at the cursor
 //   F              spawn a cube at the camera and throw it forward
-void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor, float deltaTime);
+//   B              splash the water at the cursor (appends to `disturbances`)
+void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor,
+                    const Water &water, std::vector<WaterDisturbance> &disturbances, float deltaTime);
