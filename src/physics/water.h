@@ -4,7 +4,9 @@
 #include <glm/glm.hpp>
 #include <vector>
 
+#include "graphics/framebuffer.h"
 #include "graphics/mesh.h"
+#include "graphics/shader.h"
 
 // Everything the simulation shaders need to know about the world and the wave behavior.
 struct WaterParams
@@ -31,6 +33,11 @@ class Water
 {
 public:
     Water() = default;
+    ~Water() { cleanup(); }
+
+    // Owns GL resources, so it must not be copied.
+    Water(const Water &) = delete;
+    Water &operator=(const Water &) = delete;
 
     // Returns false (after printing the reason) if shaders or framebuffers couldn't be created.
     // update() and render() do nothing until this has succeeded.
@@ -75,8 +82,7 @@ private:
     Mesh simQuad;
 
     // Ping-pong simulation textures and framebuffers
-    GLuint textures[2] = {};
-    GLuint FBOs[2] = {};
+    Framebuffer buffers[2];
     int currentBuffer = 0;
 
     // CPU copy of the height channel (R), RESOLUTION * RESOLUTION, row-major (x fastest), filled by
@@ -91,9 +97,9 @@ private:
     float timeAccumulator = 0.0f;
 
     // Simulation shader programs
-    GLuint disturbShader = 0;
-    GLuint propagateShader = 0;
-    GLuint normalShader = 0;
+    Shader disturbShader;
+    Shader propagateShader;
+    Shader normalShader;
 
     bool createBuffers();
     bool createShaders();
@@ -102,6 +108,6 @@ private:
     void propagate(float dt);
     void calculateNormals();
 
-    void simulationPass(GLuint shader);
+    void simulationPass(const Shader &shader);
     void swapBuffers();
 };

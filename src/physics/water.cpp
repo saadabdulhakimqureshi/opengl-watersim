@@ -18,59 +18,21 @@ bool Water::initialize()
 
 bool Water::createBuffers()
 {
-    glGenTextures(2, textures);
-    glGenFramebuffers(2, FBOs);
+    // Float targets, nearest-filtered so the sim data is read back exactly.
+    FramebufferSpec spec;
+    spec.colorFormat = GL_RGBA32F;
+    spec.colorType = GL_FLOAT;
+    spec.linear = false;
 
-    // Initially flat and stationary water
-    std::vector<float> initialData(
-        RESOLUTION * RESOLUTION * 4, 0.0f);
-
-    for (int i = 0; i < 2; i++)
-    {
-        glBindTexture(GL_TEXTURE_2D, textures[i]);
-
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,
-                     RESOLUTION, RESOLUTION, 0,
-                     GL_RGBA, GL_FLOAT,
-                     initialData.data());
-
-        glTexParameteri(GL_TEXTURE_2D,
-                        GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D,
-                        GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-        glTexParameteri(GL_TEXTURE_2D,
-                        GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D,
-                        GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-        glBindFramebuffer(GL_FRAMEBUFFER, FBOs[i]);
-
-        glFramebufferTexture2D(GL_FRAMEBUFFER,
-                               GL_COLOR_ATTACHMENT0,
-                               GL_TEXTURE_2D,
-                               textures[i], 0);
-    }
-
-    // Float render targets aren't guaranteed everywhere, so verify both framebuffers.
     bool complete = true;
-
-    for (int i = 0; i < 2; i++)
+    for (Framebuffer &buffer : buffers)
     {
-        glBindFramebuffer(GL_FRAMEBUFFER, FBOs[i]);
-
-        const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-
-        if (status != GL_FRAMEBUFFER_COMPLETE)
-        {
-            std::cerr << "ERROR::WATER::FRAMEBUFFER_INCOMPLETE (buffer " << i
-                      << ", status 0x" << std::hex << status << std::dec << ")\n";
+        if (buffer.create(RESOLUTION, RESOLUTION, spec))
+            buffer.clear(glm::vec4(0.0f)); // initially flat and stationary water
+        else
             complete = false;
-        }
     }
-
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glBindTexture(GL_TEXTURE_2D, 0);
 
     // CPU height copy (phase 4): two pack buffers, each big enough for the whole RGBA32F texture.
     heights.assign(RESOLUTION * RESOLUTION, 0.0f);
@@ -89,20 +51,20 @@ bool Water::createBuffers()
 
 bool Water::createShaders()
 {
-    disturbShader = loadShader(
-        "shaders/water/simulation.vert",
-        "shaders/water/disturb.frag");
+    // load() has already printed the reason for any failure.
+    const bool ok =
+        disturbShader.load("shaders/water/simulation.vert", "shaders/water/disturb.frag") &&
+        propagateShader.load("shaders/water/simulation.vert", "shaders/water/propagate.frag") &&
+        normalShader.load("shaders/water/simulation.vert", "shaders/water/normal.frag");
 
-    propagateShader = loadShader(
-        "shaders/water/simulation.vert",
-        "shaders/water/propagate.frag");
-
-    normalShader = loadShader(
-        "shaders/water/simulation.vert",
-        "shaders/water/normal.frag");
-
-    // loadShader has already printed the reason for any failure.
-    return disturbShader != 0 && propagateShader != 0 && normalShader != 0;
+    if (ok)
+    {
+        // Every pass reads the previous state from texture unit 0.
+        disturbShader.setInt("waterTexture", 0);
+        propagateShader.setInt("waterTexture", 0);
+        normalShader.setInt("waterTexture", 0);
+    }
+    return ok;
 }
 
 void Water::update(
@@ -175,7 +137,7 @@ void Water::update(
 // The caller saves and restores the read framebuffer binding.
 void Water::readbackHeights()
 {
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, FBOs[currentBuffer]);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, buffers[currentBuffer].id());
     glReadBuffer(GL_COLOR_ATTACHMENT0);
 
     glBindBuffer(GL_PIXEL_PACK_BUFFER, pbos[pboWrite]);
@@ -220,68 +182,37 @@ float Water::sampleHeight(const glm::vec3 &worldPosition) const
 
 void Water::disturb(const WaterDisturbance &object)
 {
-    glUseProgram(disturbShader);
-
-    glUniform2f(
-        glGetUniformLocation(disturbShader, "position"),
-        object.position.x, object.position.y);
-
-    glUniform1f(
-        glGetUniformLocation(disturbShader, "radius"),
-        object.radius);
-
-    glUniform1f(
-        glGetUniformLocation(disturbShader, "strength"),
-        object.strength);
+    disturbShader.setVec2("position", object.position);
+    disturbShader.setFloat("radius", object.radius);
+    disturbShader.setFloat("strength", object.strength);
 
     simulationPass(disturbShader);
 }
 
 void Water::propagate(float dt)
 {
-    glUseProgram(propagateShader);
-
-    glUniform1f(
-        glGetUniformLocation(propagateShader, "dt"), dt);
-    glUniform1f(
-        glGetUniformLocation(propagateShader, "waveSpeed"), params.waveSpeed);
-    glUniform1f(
-        glGetUniformLocation(propagateShader, "damping"), params.damping);
-    glUniform1f(
-        glGetUniformLocation(propagateShader, "texelWorldSize"), texelWorldSize());
-    glUniform1f(
-        glGetUniformLocation(propagateShader, "maxCFL"), params.maxCFL);
+    propagateShader.setFloat("dt", dt);
+    propagateShader.setFloat("waveSpeed", params.waveSpeed);
+    propagateShader.setFloat("damping", params.damping);
+    propagateShader.setFloat("texelWorldSize", texelWorldSize());
+    propagateShader.setFloat("maxCFL", params.maxCFL);
 
     simulationPass(propagateShader);
 }
 
 void Water::calculateNormals()
 {
-    glUseProgram(normalShader);
-
-    glUniform1f(
-        glGetUniformLocation(normalShader, "texelWorldSize"), texelWorldSize());
+    normalShader.setFloat("texelWorldSize", texelWorldSize());
 
     simulationPass(normalShader);
 }
 
-void Water::simulationPass(GLuint shader)
+// Reads the current texture and writes the other one (never the same: ping-pong), then swaps.
+void Water::simulationPass(const Shader &shader)
 {
-    int nextBuffer = 1 - currentBuffer;
-
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, FBOs[nextBuffer]);
-    glViewport(0, 0, RESOLUTION, RESOLUTION);
-
-    glUseProgram(shader);
-
-    // Read from the current simulation texture
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, textures[currentBuffer]);
-
-    glUniform1i(
-        glGetUniformLocation(shader, "waterTexture"), 0);
-
-    // Write to the other simulation texture
+    buffers[1 - currentBuffer].bind();
+    shader.use();
+    buffers[currentBuffer].color().bind(0);
     simQuad.draw(GL_TRIANGLE_STRIP);
 
     swapBuffers();
@@ -306,7 +237,7 @@ glm::vec2 Water::worldToUV(const glm::vec3 &worldPosition) const
 
 GLuint Water::getWaterTexture() const
 {
-    return textures[currentBuffer];
+    return buffers[currentBuffer].color().handle();
 }
 
 void Water::render() const
@@ -326,11 +257,14 @@ void Water::cleanup()
     simQuad.cleanup();
     ready = false;
 
-    glDeleteTextures(2, textures);
-    glDeleteFramebuffers(2, FBOs);
-    glDeleteBuffers(2, pbos);
+    for (Framebuffer &buffer : buffers)
+        buffer.cleanup();
 
-    glDeleteProgram(disturbShader);
-    glDeleteProgram(propagateShader);
-    glDeleteProgram(normalShader);
+    glDeleteBuffers(2, pbos);
+    pbos[0] = pbos[1] = 0;
+    heights.clear();
+
+    disturbShader.cleanup();
+    propagateShader.cleanup();
+    normalShader.cleanup();
 }

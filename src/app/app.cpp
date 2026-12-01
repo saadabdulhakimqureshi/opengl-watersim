@@ -77,7 +77,7 @@ void App::run()
 
         input->update();
         disturbances.clear();
-        handleControls(window, *input, camera, cursor, world, water, disturbances, deltaTime);
+        handleControls(window, *input, camera, cursor, world, renderer, water, disturbances, deltaTime);
         if (window.shouldClose())
             break;
 
@@ -110,6 +110,7 @@ void App::run()
         world.step(deltaTime);
         renderer.drawCursor(cursor);
         renderer.drawWater(water, FLOOR_Y); // blended over everything opaque, so last
+        renderer.drawHeightView(water, framebufferWidth, framebufferHeight);
 
         window.swapBuffers();
     }

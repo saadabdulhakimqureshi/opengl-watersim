@@ -26,6 +26,10 @@ public:
     // Calling create or load again replaces the previous texture.
     bool create(int width, int height, int channels, const unsigned char *pixels);
 
+    // Creates an empty (uninitialized) texture to render into: GL_CLAMP_TO_EDGE, no mipmaps, linear or nearest
+    // filtering. E.g. allocate(w, h, GL_RGBA32F, GL_RGBA, GL_FLOAT, false). Replaces any previous texture.
+    void allocate(int width, int height, GLint internalFormat, GLenum format, GLenum type, bool linear);
+
     void bind(int unit) const;
     void cleanup();
 

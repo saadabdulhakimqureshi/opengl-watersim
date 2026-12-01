@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 
 #include "rendering/camera.h"
+#include "rendering/renderer.h"
 #include "scene/cursor.h"
 #include "physics/water.h"
 #include "scene/world.h"
@@ -16,11 +17,17 @@ namespace
     constexpr float SPLASH_STRENGTH = 0.2f; // height added at the center, in world units
 }
 
-void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor, World &world,
+void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor, World &world, Renderer &renderer,
                     const Water &water, std::vector<WaterDisturbance> &disturbances, float deltaTime)
 {
     if (input.isDown(GLFW_KEY_ESCAPE))
         window.requestClose();
+
+    // debug toggles
+    if (input.wasPressed(GLFW_KEY_F1))
+        renderer.toggleWireframe();
+    if (input.wasPressed(GLFW_KEY_F2))
+        renderer.toggleHeightView();
 
     // spawn a cube on F, from the camera view, sent forward
     if (input.wasPressed(GLFW_KEY_F))

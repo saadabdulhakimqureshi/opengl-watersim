@@ -2,6 +2,8 @@
 
 #include <glm/glm.hpp>
 
+#include "graphics/framebuffer.h"
+#include "graphics/mesh.h"
 #include "graphics/shader.h"
 
 class Camera;
@@ -46,6 +48,14 @@ public:
     void drawCursor(const Cursor &cursor) const;
     void drawWater(const Water &water, float floorY) const;
 
+    // Debug: small picture of the water height texture in the bottom-left corner. Draw after drawWater.
+    void drawHeightView(const Water &water, int framebufferWidth, int framebufferHeight) const;
+
+    // Debug toggles (F1, F2). Wireframe applies to the real frame only, not the reflection pass.
+    void toggleWireframe() { wireframe = !wireframe; }
+    void toggleHeightView() { showHeightView = !showHeightView; }
+    bool heightViewEnabled() const { return showHeightView; }
+
 private:
     Shader terrain; // scene.vert + terrain.frag
     Shader object; // scene.vert + object.frag
@@ -56,17 +66,18 @@ private:
     glm::vec3 lightPos{5.0f, 10.0f, -5.0f}; // behind the pond as seen from the default camera: lit from the far side reads as "light from above" on screen
     glm::vec3 lightColor{1.0f};
 
-    // Offscreen color + depth target. The scene (everything but the water) is drawn into `scene` so the
+    Shader heightView; // simulation.vert + heightview.frag
+    Mesh debugQuad;    // fullscreen quad for the height view
+
+    // Offscreen color + depth targets. The scene (everything but the water) is drawn into `scene` so the
     // water shader can refract it; the mirrored scene goes into `reflection`.
-    struct Target
-    {
-        unsigned int fbo = 0, color = 0, depth = 0;
-        int width = 0, height = 0;
-    };
-    Target scene;
-    Target reflection;
-    static void resizeTarget(Target &target, int width, int height);
-    static void destroyTarget(Target &target);
+    Framebuffer scene;
+    Framebuffer reflection;
+
+    bool wireframe = false;
+    bool showHeightView = false;
+
+    static void ensureTarget(Framebuffer &target, int width, int height);
 
     // Set by beginReflection/beginFrame and used by the per-frame camera uniforms.
     void setCameraUniforms(const glm::mat4 &view, const glm::mat4 &projection, const glm::vec3 &position, const glm::vec4 &clipPlane);
