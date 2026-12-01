@@ -135,7 +135,7 @@ void Renderer::drawEnvironment(const Environment &environment, float waterLevel)
     terrain.setMat4("model", glm::mat4(1.0f)); // the mesh is built in world space
     terrain.setFloat("textureScale", environment.getParams().textureScale);
     terrain.setFloat("waterLevel", waterLevel);
-    terrain.setVec3("underwaterColor", glm::vec3(0.1f, 0.4f, 0.7f));
+    terrain.setVec3("underwaterColor", glm::vec3(0.08f, 0.3f, 0.7f));
     terrain.setFloat("underwaterTint", 0.5f);
     terrain.setFloat("tintDepth", 3.0f);
     terrain.setVec3("lightPos", lightPos);
@@ -171,8 +171,8 @@ void Renderer::drawWater(const Water &waterSim, float floorY) const
     water.setMat4("model", waterSim.modelMatrix());
     water.setVec3("lightPos", lightPos);
     water.setVec3("lightColor", lightColor);
-    water.setVec3("waterColor", glm::vec3(0.1f, 0.4f, 0.7f));
-    water.setVec3("absorption", glm::vec3(0.45f, 0.12f, 0.06f)); // red fades fastest
+    water.setVec3("waterColor", glm::vec3(0.08f, 0.3f, 0.7f));
+    water.setVec3("absorption", glm::vec3(0.45f, 0.22f, 0.05f)); // red fades fastest, then green (yellow sand reads blue, not green)
     water.setFloat("floorDepth", waterSim.modelMatrix()[3].y - floorY);
     water.setFloat("iorAir", 1.0f);
     water.setFloat("iorWater", 1.33f);

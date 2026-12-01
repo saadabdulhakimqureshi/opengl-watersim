@@ -70,5 +70,5 @@ private:
     // Set by beginReflection/beginFrame and used by the per-frame camera uniforms.
     void setCameraUniforms(const glm::mat4 &view, const glm::mat4 &projection, const glm::vec3 &position, const glm::vec4 &clipPlane);
 
-    glm::vec3 clearColor{0.2f, 0.3f, 0.3f};
+    glm::vec3 clearColor{0.53f, 0.81f, 0.92f}; // sky blue background (no skybox yet)
 };
