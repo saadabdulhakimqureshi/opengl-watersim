@@ -15,6 +15,7 @@ namespace
     // Debug splash. Defaults only; change them here to tune the splash.
     constexpr float SPLASH_RADIUS = 0.03f; // UV units (3% of the pond width)
     constexpr float SPLASH_STRENGTH = 0.2f; // height added at the center, in world units
+    constexpr float LAUNCH_SPEED = 16.0f;   // world units per second for cubes thrown with F
 }
 
 void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor, World &world, Renderer &renderer,
@@ -33,7 +34,7 @@ void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor
     if (input.wasPressed(GLFW_KEY_F))
     {
         Entity &cube = world.spawnCube(camera.getPosition() + camera.getForward() * 1.0f);
-        cube.body.applyForce(camera.getForward(), 100.0f, deltaTime);
+        cube.body.applyImpulse(camera.getForward() * LAUNCH_SPEED * cube.body.getMass()); // speed is independent of mass
     }
 
     // camera movement (walking around)
