@@ -6,6 +6,46 @@
 #include "graphics/mesh.h"
 #include "graphics/shader.h"
 
+// Phong material values for one kind of surface.
+struct SurfaceLook
+{
+    float ambient = 0.3f;
+    float specular = 0.0f;
+    float shininess = 16.0f;
+};
+
+// Everything that decides how the scene looks. Defaults live here; change them in one place or set them
+// from App with renderer.setParams() (before initialize() for heightViewScale).
+struct RendererParams
+{
+    // Lighting shared by every lit shader, so objects, terrain and water agree.
+    glm::vec3 lightPos{5.0f, 10.0f, -5.0f}; // behind the pond as seen from the default camera: lit from the far side reads as "light from above" on screen
+    glm::vec3 lightColor{1.0f};
+    glm::vec3 clearColor{0.53f, 0.81f, 0.92f}; // sky blue background (no skybox yet)
+
+    SurfaceLook terrain{0.3f, 0.0f, 16.0f};
+    SurfaceLook objects{0.1f, 0.5f, 32.0f};
+
+    // Terrain below the water line fades toward the water color.
+    glm::vec3 underwaterColor{0.08f, 0.3f, 0.7f};
+    float underwaterTint = 0.5f; // maximum tint strength
+    float tintDepth = 3.0f;      // depth (world units) at which the tint reaches its maximum
+
+    // Water surface
+    SurfaceLook water{0.3f, 0.8f, 64.0f};
+    glm::vec3 waterColor{0.08f, 0.3f, 0.7f};
+    glm::vec3 absorption{0.45f, 0.22f, 0.05f}; // per-unit light loss per channel; red fades fastest, then green (yellow sand reads blue, not green)
+    float iorAir = 1.0f;
+    float iorWater = 1.33f;
+    glm::vec3 skyHorizonColor{0.75f, 0.85f, 0.95f};
+    glm::vec3 skyZenithColor{0.25f, 0.5f, 0.9f};
+    float refractionStrength = 0.05f;   // screen-space offset of the refracted scene per unit of normal.xz
+    float reflectionDistortion = 0.03f; // same for the planar reflection
+
+    // Debug height view (F2): world units of height that map to full color.
+    float heightViewScale = 5.0f;
+};
+
 class Camera;
 class Water;
 class Cursor;
@@ -36,6 +76,8 @@ public:
 
     // Loads the shaders and sets the GL state. Returns false on failure (reason already printed).
     bool initialize();
+    void setParams(const RendererParams &newParams) { params = newParams; }
+    RendererParams &getParams() { return params; }
     void cleanup();
 
     // Renders the scene mirrored about the water plane (y = waterLevel) into the reflection target, keeping only what
@@ -62,9 +104,7 @@ private:
     Shader flat;   // scene.vert + flat.frag
     Shader water;  // water.vert + water.frag
 
-    // Lighting shared by every lit shader, so objects and water agree.
-    glm::vec3 lightPos{5.0f, 10.0f, -5.0f}; // behind the pond as seen from the default camera: lit from the far side reads as "light from above" on screen
-    glm::vec3 lightColor{1.0f};
+    RendererParams params;
 
     Shader heightView; // simulation.vert + heightview.frag
     Mesh debugQuad;    // fullscreen quad for the height view
@@ -82,5 +122,4 @@ private:
     // Set by beginReflection/beginFrame and used by the per-frame camera uniforms.
     void setCameraUniforms(const glm::mat4 &view, const glm::mat4 &projection, const glm::vec3 &position, const glm::vec4 &clipPlane);
 
-    glm::vec3 clearColor{0.53f, 0.81f, 0.92f}; // sky blue background (no skybox yet)
 };

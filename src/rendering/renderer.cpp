@@ -27,7 +27,7 @@ bool Renderer::initialize()
     water.setInt("reflectionDepth", 4);
 
     heightView.setInt("waterTexture", 0);
-    heightView.setFloat("heightScale", 5.0f);
+    heightView.setFloat("heightScale", params.heightViewScale);
     debugQuad.upload(makeFullscreenQuad(), {2, 2});
 
     glEnable(GL_DEPTH_TEST);
@@ -96,7 +96,7 @@ void Renderer::beginFrame(const Camera &camera, int framebufferWidth, int frameb
     glDisable(GL_CLIP_DISTANCE0);
     ensureTarget(scene, framebufferWidth, framebufferHeight);
     glPolygonMode(GL_FRONT_AND_BACK, wireframe ? GL_LINE : GL_FILL);
-    scene.clear(glm::vec4(clearColor, 1.0f));
+    scene.clear(glm::vec4(params.clearColor, 1.0f));
 
     const float aspect = static_cast<float>(framebufferWidth) / static_cast<float>(framebufferHeight);
     setCameraUniforms(camera.getViewMatrix(), camera.getProjectionMatrix(aspect), camera.getPosition(), glm::vec4(0.0f));
@@ -104,18 +104,17 @@ void Renderer::beginFrame(const Camera &camera, int framebufferWidth, int frameb
 
 void Renderer::drawEnvironment(const Environment &environment, float waterLevel) const
 {
-    // TEMPORARY appearance values.
     terrain.setMat4("model", glm::mat4(1.0f)); // the mesh is built in world space
     terrain.setFloat("textureScale", environment.getParams().textureScale);
     terrain.setFloat("waterLevel", waterLevel);
-    terrain.setVec3("underwaterColor", glm::vec3(0.08f, 0.3f, 0.7f));
-    terrain.setFloat("underwaterTint", 0.5f);
-    terrain.setFloat("tintDepth", 3.0f);
-    terrain.setVec3("lightPos", lightPos);
-    terrain.setVec3("lightColor", lightColor);
-    terrain.setFloat("ambientStrength", 0.3f);
-    terrain.setFloat("specularStrength", 0.0f);
-    terrain.setFloat("shininess", 16.0f);
+    terrain.setVec3("underwaterColor", params.underwaterColor);
+    terrain.setFloat("underwaterTint", params.underwaterTint);
+    terrain.setFloat("tintDepth", params.tintDepth);
+    terrain.setVec3("lightPos", params.lightPos);
+    terrain.setVec3("lightColor", params.lightColor);
+    terrain.setFloat("ambientStrength", params.terrain.ambient);
+    terrain.setFloat("specularStrength", params.terrain.specular);
+    terrain.setFloat("shininess", params.terrain.shininess);
 
     terrain.use();
     environment.render();
@@ -123,12 +122,11 @@ void Renderer::drawEnvironment(const Environment &environment, float waterLevel)
 
 void Renderer::drawObjects(const World &world) const
 {
-    // TEMPORARY appearance values.
-    object.setVec3("lightPos", lightPos);
-    object.setVec3("lightColor", lightColor);
-    object.setFloat("ambientStrength", 0.1f);
-    object.setFloat("specularStrength", 0.5f);
-    object.setFloat("shininess", 32.0f);
+    object.setVec3("lightPos", params.lightPos);
+    object.setVec3("lightColor", params.lightColor);
+    object.setFloat("ambientStrength", params.objects.ambient);
+    object.setFloat("specularStrength", params.objects.specular);
+    object.setFloat("shininess", params.objects.shininess);
 
     world.draw(object);
 }
@@ -140,31 +138,25 @@ void Renderer::drawCursor(const Cursor &cursor) const
 
 void Renderer::drawWater(const Water &waterSim, float floorY) const
 {
-    // TEMPORARY appearance values.
     water.setMat4("model", waterSim.modelMatrix());
-    water.setVec3("lightPos", lightPos);
-    water.setVec3("lightColor", lightColor);
-    water.setVec3("waterColor", glm::vec3(0.08f, 0.3f, 0.7f));
-    water.setVec3("absorption", glm::vec3(0.45f, 0.22f, 0.05f)); // red fades fastest, then green (yellow sand reads blue, not green)
+    water.setVec3("lightPos", params.lightPos);
+    water.setVec3("lightColor", params.lightColor);
+    water.setVec3("waterColor", params.waterColor);
+    water.setVec3("absorption", params.absorption);
     water.setFloat("floorDepth", waterSim.modelMatrix()[3].y - floorY);
-    water.setFloat("iorAir", 1.0f);
-    water.setFloat("iorWater", 1.33f);
-    water.setVec3("skyHorizonColor", glm::vec3(0.75f, 0.85f, 0.95f));
-    water.setVec3("skyZenithColor", glm::vec3(0.25f, 0.5f, 0.9f));
-    water.setFloat("ambientStrength", 0.3f);
-    water.setFloat("specularStrength", 0.8f);
-    water.setFloat("shininess", 64.0f);
-
-    water.setFloat("refractionStrength", 0.05f);
-    water.setFloat("reflectionDistortion", 0.03f);
+    water.setFloat("iorAir", params.iorAir);
+    water.setFloat("iorWater", params.iorWater);
+    water.setVec3("skyHorizonColor", params.skyHorizonColor);
+    water.setVec3("skyZenithColor", params.skyZenithColor);
+    water.setFloat("ambientStrength", params.water.ambient);
+    water.setFloat("specularStrength", params.water.specular);
+    water.setFloat("shininess", params.water.shininess);
+    water.setFloat("refractionStrength", params.refractionStrength);
+    water.setFloat("reflectionDistortion", params.reflectionDistortion);
 
     // Copy the finished scene (color and depth) to the screen, then draw the water over it.
     // The water shader already contains the refracted scene, so it needs no blending.
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, scene.id());
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    glBlitFramebuffer(0, 0, scene.width(), scene.height(), 0, 0, scene.width(), scene.height(),
-                      GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    scene.blitToScreen();
 
     scene.color().bind(1);
     scene.depth().bind(2);
