@@ -1,4 +1,4 @@
-#include "environment.h"
+#include "scene/world.h"
 
 #include <iostream>
 #include <memory>
@@ -179,7 +179,7 @@ void positionalCorrection(const Manifold &collision)
     constexpr float slop = 0.01f;
 
     const glm::vec3 correction = collision.normal *
-        (glm::max(collision.penetration - slop, 0.0f) * percent / inverseMassSum);
+                                 (glm::max(collision.penetration - slop, 0.0f) * percent / inverseMassSum);
 
     A.setPosition(A.getPosition() - correction * inverseMassA);
     B.setPosition(B.getPosition() + correction * inverseMassB);

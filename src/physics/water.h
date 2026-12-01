@@ -4,7 +4,7 @@
 #include <glm/glm.hpp>
 #include <vector>
 
-#include "mesh.h"
+#include "graphics/mesh.h"
 
 // Everything the simulation shaders need to know about the world and the wave behavior.
 struct WaterParams

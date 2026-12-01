@@ -1,8 +1,8 @@
 #pragma once
 
 #include <glm/glm.hpp>
-#include "object.h"
-#include "cube.h"
+#include "scene/object.h"
+#include "scene/cube.h"
 
 struct Manifold
 {

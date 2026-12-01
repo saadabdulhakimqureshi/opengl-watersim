@@ -1,5 +1,5 @@
-#include "water.h"
-#include "shader.h"
+#include "physics/water.h"
+#include "graphics/shader.h"
 
 #include <iostream>
 

@@ -1,4 +1,4 @@
-#include "cube.h"
+#include "scene/cube.h"
 
 Cube::Cube(const glm::vec3 &position)
 {

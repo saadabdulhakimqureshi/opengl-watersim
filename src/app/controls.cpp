@@ -1,12 +1,12 @@
-#include "controls.h"
+#include "app/controls.h"
 
 #include <glm/glm.hpp>
 
-#include "camera.h"
-#include "cursor.h"
-#include "environment.h"
-#include "input.h"
-#include "window.h"
+#include "rendering/camera.h"
+#include "app/cursor.h"
+#include "scene/world.h"
+#include "app/input.h"
+#include "app/window.h"
 
 void handleControls(Window &window, Input &input, Camera &camera, Cursor &cursor, float deltaTime)
 {

@@ -39,6 +39,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     "${GLFW_ROOT_DIR}/include"
     "${GLAD_ROOT_DIR}/include"
     "${CMAKE_SOURCE_DIR}/external"
+    "${CMAKE_SOURCE_DIR}/src"
 )
 
 # Link libraries

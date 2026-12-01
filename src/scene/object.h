@@ -1,7 +1,7 @@
 #pragma once
 
 #include <glm/glm.hpp>
-#include "boundingRegion.h"
+#include "physics/boundingRegion.h"
 
 class Object
 {

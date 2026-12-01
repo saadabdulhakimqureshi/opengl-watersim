@@ -2,7 +2,7 @@
 
 #include <glm/glm.hpp>
 
-#include "mesh.h"
+#include "graphics/mesh.h"
 
 // A movable 3D point marker, used to choose where to spawn things.
 // Call initialize() once the OpenGL context exists.
