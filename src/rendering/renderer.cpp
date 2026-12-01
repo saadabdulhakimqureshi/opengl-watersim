@@ -2,6 +2,8 @@
 
 #include <glad/glad.h>
 
+#include <cstdio>
+
 #include "physics/water.h"
 #include "rendering/camera.h"
 #include "scene/cursor.h"
@@ -18,38 +20,113 @@ bool Renderer::initialize()
 
     terrain.setInt("terrainTexture", 0); // Environment::render() binds the texture to unit 0
     water.setInt("waterTexture", 0); // Water::render() binds the sim texture to unit 0
+    water.setInt("sceneColor", 1);   // drawWater() binds the scene copy to units 1 and 2
+    water.setInt("sceneDepth", 2);
+    water.setInt("reflectionColor", 3);
+    water.setInt("reflectionDepth", 4);
 
     glEnable(GL_DEPTH_TEST);
     return true;
 }
 
+void Renderer::destroyTarget(Target &t)
+{
+    glDeleteFramebuffers(1, &t.fbo);
+    glDeleteTextures(1, &t.color);
+    glDeleteTextures(1, &t.depth);
+    t = Target();
+}
+
+void Renderer::resizeTarget(Target &t, int width, int height)
+{
+    if (t.fbo != 0 && width == t.width && height == t.height)
+        return;
+    destroyTarget(t);
+
+    glGenTextures(1, &t.color);
+    glBindTexture(GL_TEXTURE_2D, t.color);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glGenTextures(1, &t.depth);
+    glBindTexture(GL_TEXTURE_2D, t.depth);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glGenFramebuffers(1, &t.fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, t.fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t.color, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, t.depth, 0);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        std::fprintf(stderr, "Renderer: offscreen framebuffer is incomplete\n");
+
+    t.width = width;
+    t.height = height;
+}
+
 void Renderer::cleanup()
 {
+    destroyTarget(scene);
+    destroyTarget(reflection);
     water.cleanup();
     flat.cleanup();
     terrain.cleanup();
     object.cleanup();
 }
 
-void Renderer::beginFrame(const Camera &camera, int framebufferWidth, int framebufferHeight)
+void Renderer::setCameraUniforms(const glm::mat4 &view, const glm::mat4 &projection, const glm::vec3 &position, const glm::vec4 &clipPlane)
 {
-    glViewport(0, 0, framebufferWidth, framebufferHeight);
-    glClearColor(clearColor.r, clearColor.g, clearColor.b, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    const float aspect = static_cast<float>(framebufferWidth) / static_cast<float>(framebufferHeight);
-    const glm::mat4 view = camera.getViewMatrix();
-    const glm::mat4 projection = camera.getProjectionMatrix(aspect);
-
-    // Camera uniforms for every program that draws this frame.
     for (Shader *s : {&terrain, &object, &flat, &water})
     {
         s->setMat4("view", view);
         s->setMat4("projection", projection);
     }
-    terrain.setVec3("viewPos", camera.getPosition());
-    object.setVec3("viewPos", camera.getPosition());
-    water.setVec3("viewPos", camera.getPosition());
+    for (Shader *s : {&terrain, &object, &flat})
+        s->setVec4("clipPlane", clipPlane); // scene.vert clips with it while GL_CLIP_DISTANCE0 is enabled
+    terrain.setVec3("viewPos", position);
+    object.setVec3("viewPos", position);
+    water.setVec3("viewPos", position);
+}
+
+void Renderer::beginReflection(const Camera &camera, int framebufferWidth, int framebufferHeight, float waterLevel)
+{
+    resizeTarget(reflection, framebufferWidth, framebufferHeight);
+    glBindFramebuffer(GL_FRAMEBUFFER, reflection.fbo);
+    glViewport(0, 0, framebufferWidth, framebufferHeight);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f); // untouched pixels (depth 1) are replaced by the sky in water.frag
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    // Mirror about y = waterLevel: y -> 2*waterLevel - y.
+    glm::mat4 mirror(1.0f);
+    mirror[1][1] = -1.0f;
+    mirror[3][1] = 2.0f * waterLevel;
+
+    glm::vec3 position = camera.getPosition();
+    position.y = 2.0f * waterLevel - position.y;
+
+    const float aspect = static_cast<float>(framebufferWidth) / static_cast<float>(framebufferHeight);
+    setCameraUniforms(camera.getViewMatrix() * mirror, camera.getProjectionMatrix(aspect), position,
+                      glm::vec4(0.0f, 1.0f, 0.0f, -waterLevel)); // keep y >= waterLevel
+    glEnable(GL_CLIP_DISTANCE0);
+}
+
+void Renderer::beginFrame(const Camera &camera, int framebufferWidth, int framebufferHeight)
+{
+    glDisable(GL_CLIP_DISTANCE0);
+    resizeTarget(scene, framebufferWidth, framebufferHeight);
+    glBindFramebuffer(GL_FRAMEBUFFER, scene.fbo);
+    glViewport(0, 0, framebufferWidth, framebufferHeight);
+    glClearColor(clearColor.r, clearColor.g, clearColor.b, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    const float aspect = static_cast<float>(framebufferWidth) / static_cast<float>(framebufferHeight);
+    setCameraUniforms(camera.getViewMatrix(), camera.getProjectionMatrix(aspect), camera.getPosition(), glm::vec4(0.0f));
 }
 
 void Renderer::drawEnvironment(const Environment &environment, float waterLevel) const
@@ -88,20 +165,43 @@ void Renderer::drawCursor(const Cursor &cursor) const
     cursor.draw(flat);
 }
 
-void Renderer::drawWater(const Water &waterSim) const
+void Renderer::drawWater(const Water &waterSim, float floorY) const
 {
-    // TEMPORARY appearance values; Phase 2 replaces this shading.
+    // TEMPORARY appearance values.
     water.setMat4("model", waterSim.modelMatrix());
     water.setVec3("lightPos", lightPos);
     water.setVec3("lightColor", lightColor);
     water.setVec3("waterColor", glm::vec3(0.1f, 0.4f, 0.7f));
-    water.setFloat("waterAlpha", 0.7f);
+    water.setVec3("absorption", glm::vec3(0.45f, 0.12f, 0.06f)); // red fades fastest
+    water.setFloat("floorDepth", waterSim.modelMatrix()[3].y - floorY);
+    water.setFloat("iorAir", 1.0f);
+    water.setFloat("iorWater", 1.33f);
+    water.setVec3("skyHorizonColor", glm::vec3(0.75f, 0.85f, 0.95f));
+    water.setVec3("skyZenithColor", glm::vec3(0.25f, 0.5f, 0.9f));
     water.setFloat("ambientStrength", 0.3f);
     water.setFloat("specularStrength", 0.8f);
     water.setFloat("shininess", 64.0f);
 
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    water.setFloat("refractionStrength", 0.05f);
+    water.setFloat("reflectionDistortion", 0.03f);
+
+    // Copy the finished scene (color and depth) to the screen, then draw the water over it.
+    // The water shader already contains the refracted scene, so it needs no blending.
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, scene.fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBlitFramebuffer(0, 0, scene.width, scene.height, 0, 0, scene.width, scene.height,
+                      GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, scene.color);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, scene.depth);
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_2D, reflection.color);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_2D, reflection.depth);
+    glActiveTexture(GL_TEXTURE0);
+
     waterSim.render();
-    glDisable(GL_BLEND);
 }

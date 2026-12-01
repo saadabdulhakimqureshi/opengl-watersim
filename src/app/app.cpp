@@ -38,7 +38,7 @@ bool App::init()
     environmentParams.pondSize = POND_SIZE;
     environmentParams.floorY = FLOOR_Y;
     environmentParams.groundY = GROUND_Y;
-    environmentParams.texturePath = "assets/pebbles.png"; // empty (or a failed load) uses the generated sand
+    environmentParams.texturePath = ""; // empty (or a failed load) uses the generated sand
     environment.setParams(environmentParams);
     if (!environment.initialize())
         return false;
@@ -99,12 +99,16 @@ void App::run()
             continue;
         }
 
+        renderer.beginReflection(camera, framebufferWidth, framebufferHeight, WATER_LEVEL);
+        renderer.drawEnvironment(environment, WATER_LEVEL);
+        renderer.drawObjects();
+
         renderer.beginFrame(camera, framebufferWidth, framebufferHeight);
         renderer.drawEnvironment(environment, WATER_LEVEL);
         renderer.drawObjects();
         updateObjects(deltaTime);
         renderer.drawCursor(cursor);
-        renderer.drawWater(water); // blended over everything opaque, so last
+        renderer.drawWater(water, FLOOR_Y); // blended over everything opaque, so last
 
         window.swapBuffers();
     }

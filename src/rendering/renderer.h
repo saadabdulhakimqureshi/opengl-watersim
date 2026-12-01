@@ -14,11 +14,12 @@ class Environment;
 //   Renderer renderer;
 //   if (!renderer.initialize()) ...
 //   each frame:
+//     renderer.beginReflection(camera, width, height, waterLevel);  // then drawEnvironment + drawObjects, mirrored
 //     renderer.beginFrame(camera, width, height);   // viewport, clear, view/projection/viewPos
 //     renderer.drawEnvironment(environment, waterLevel);  // pond floor, walls, terrain
 //     renderer.drawObjects();                       // lit rigid bodies
 //     renderer.drawCursor(cursor);                  // unlit marker
-//     renderer.drawWater(water);                    // blended over everything opaque, so draw last
+//     renderer.drawWater(water, floorY);           // draws the scene copy plus the refracting water, so draw last
 //
 // The environment (terrain) and caustics attach here later.
 class Renderer
@@ -34,11 +35,15 @@ public:
     bool initialize();
     void cleanup();
 
+    // Renders the scene mirrored about the water plane (y = waterLevel) into the reflection target, keeping only what
+    // is above the water. Call it before beginFrame(), then draw the same things (environment, objects) as for the
+    // real frame.
+    void beginReflection(const Camera &camera, int framebufferWidth, int framebufferHeight, float waterLevel);
     void beginFrame(const Camera &camera, int framebufferWidth, int framebufferHeight);
     void drawEnvironment(const Environment &environment, float waterLevel) const;
     void drawObjects() const;
     void drawCursor(const Cursor &cursor) const;
-    void drawWater(const Water &water) const;
+    void drawWater(const Water &water, float floorY) const;
 
 private:
     Shader terrain; // scene.vert + terrain.frag
@@ -49,6 +54,21 @@ private:
     // Lighting shared by every lit shader, so objects and water agree.
     glm::vec3 lightPos{5.0f, 10.0f, -5.0f}; // behind the pond as seen from the default camera: lit from the far side reads as "light from above" on screen
     glm::vec3 lightColor{1.0f};
+
+    // Offscreen color + depth target. The scene (everything but the water) is drawn into `scene` so the
+    // water shader can refract it; the mirrored scene goes into `reflection`.
+    struct Target
+    {
+        unsigned int fbo = 0, color = 0, depth = 0;
+        int width = 0, height = 0;
+    };
+    Target scene;
+    Target reflection;
+    static void resizeTarget(Target &target, int width, int height);
+    static void destroyTarget(Target &target);
+
+    // Set by beginReflection/beginFrame and used by the per-frame camera uniforms.
+    void setCameraUniforms(const glm::mat4 &view, const glm::mat4 &projection, const glm::vec3 &position, const glm::vec4 &clipPlane);
 
     glm::vec3 clearColor{0.2f, 0.3f, 0.3f};
 };
