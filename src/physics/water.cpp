@@ -1,4 +1,5 @@
 #include "physics/water.h"
+#include "graphics/renderstate.h"
 #include "graphics/shader.h"
 
 #include <iostream>
@@ -34,17 +35,9 @@ bool Water::createBuffers()
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-    // CPU height copy (phase 4): two pack buffers, each big enough for the whole RGBA32F texture.
+    // CPU height copy for buoyancy (see sampleHeight)
     heights.assign(RESOLUTION * RESOLUTION, 0.0f);
-    pboWrite = 0;
-    pboHasData = false;
-    glGenBuffers(2, pbos);
-    for (int i = 0; i < 2; i++)
-    {
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, pbos[i]);
-        glBufferData(GL_PIXEL_PACK_BUFFER, RESOLUTION * RESOLUTION * 4 * sizeof(float), nullptr, GL_STREAM_READ);
-    }
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    heightReadback.create(RESOLUTION, RESOLUTION);
 
     return complete;
 }
@@ -74,19 +67,8 @@ void Water::update(
     if (!ready)
         return;
 
-    // Save the current viewport and framebuffer
-    GLint viewport[4];
-    GLint previousFBO;
-
-    glGetIntegerv(GL_VIEWPORT, viewport);
-    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousFBO);
-
-    GLint previousReadFBO;
-    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousReadFBO);
-
-    GLboolean depthEnabled = glIsEnabled(GL_DEPTH_TEST);
-    GLboolean blendEnabled = glIsEnabled(GL_BLEND);
-    GLboolean cullEnabled = glIsEnabled(GL_CULL_FACE);
+    // Restores the caller's framebuffer, viewport and enable switches when update() returns.
+    RenderStateGuard stateGuard;
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
@@ -116,48 +98,7 @@ void Water::update(
     // Recalculate surface normals (also after disturbances that landed on a zero-step frame)
     calculateNormals();
 
-    readbackHeights();
-
-    // Restore rendering state
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, previousReadFBO);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousFBO);
-    glViewport(viewport[0], viewport[1],
-               viewport[2], viewport[3]);
-
-    if (depthEnabled)
-        glEnable(GL_DEPTH_TEST);
-    if (blendEnabled)
-        glEnable(GL_BLEND);
-    if (cullEnabled)
-        glEnable(GL_CULL_FACE);
-}
-
-// Starts copying the newest sim texture into one pack buffer and reads back the buffer started last
-// frame, so the CPU copy is one frame old but the call never waits on the GPU.
-// The caller saves and restores the read framebuffer binding.
-void Water::readbackHeights()
-{
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, buffers[currentBuffer].id());
-    glReadBuffer(GL_COLOR_ATTACHMENT0);
-
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, pbos[pboWrite]);
-    glReadPixels(0, 0, RESOLUTION, RESOLUTION, GL_RGBA, GL_FLOAT, nullptr);
-
-    if (pboHasData)
-    {
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, pbos[1 - pboWrite]);
-        const float *rgba = static_cast<const float *>(glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY));
-        if (rgba)
-        {
-            for (int i = 0; i < RESOLUTION * RESOLUTION; ++i)
-                heights[i] = rgba[i * 4];
-            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
-        }
-    }
-
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-    pboHasData = true;
-    pboWrite = 1 - pboWrite;
+    heightReadback.update(buffers[currentBuffer], 0, heights);
 }
 
 float Water::sampleHeight(const glm::vec3 &worldPosition) const
@@ -260,8 +201,7 @@ void Water::cleanup()
     for (Framebuffer &buffer : buffers)
         buffer.cleanup();
 
-    glDeleteBuffers(2, pbos);
-    pbos[0] = pbos[1] = 0;
+    heightReadback.cleanup();
     heights.clear();
 
     disturbShader.cleanup();

@@ -46,6 +46,9 @@ public:
     // Clears the color texture (and the depth texture if there is one) of this framebuffer. Binds it.
     void clear(const glm::vec4 &color) const;
 
+    // Copies the color and depth (if it has depth) to the default framebuffer (the window). Leaves it bound.
+    void blitToScreen() const;
+
     void cleanup();
 
     GLuint id() const { return fbo; }

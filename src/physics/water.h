@@ -6,6 +6,7 @@
 
 #include "graphics/framebuffer.h"
 #include "graphics/mesh.h"
+#include "graphics/readback.h"
 #include "graphics/shader.h"
 
 // Everything the simulation shaders need to know about the world and the wave behavior.
@@ -85,13 +86,10 @@ private:
     Framebuffer buffers[2];
     int currentBuffer = 0;
 
-    // CPU copy of the height channel (R), RESOLUTION * RESOLUTION, row-major (x fastest), filled by
-    // readbackHeights() through two pixel-pack buffers so the GPU never stalls waiting for it.
+    // CPU copy of the height channel (R), RESOLUTION * RESOLUTION, row-major (x fastest), refreshed every
+    // update() through an async readback (one update old, no GPU stall).
     std::vector<float> heights;
-    GLuint pbos[2] = {};
-    int pboWrite = 0;
-    bool pboHasData = false;
-    void readbackHeights();
+    AsyncReadback heightReadback;
 
     bool ready = false;
     float timeAccumulator = 0.0f;

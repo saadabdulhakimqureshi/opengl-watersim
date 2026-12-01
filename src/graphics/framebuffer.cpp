@@ -53,6 +53,15 @@ void Framebuffer::clear(const glm::vec4 &color) const
     glClear(GL_COLOR_BUFFER_BIT | (spec.depth ? GL_DEPTH_BUFFER_BIT : 0));
 }
 
+void Framebuffer::blitToScreen() const
+{
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBlitFramebuffer(0, 0, w, h, 0, 0, w, h,
+                      GL_COLOR_BUFFER_BIT | (spec.depth ? GL_DEPTH_BUFFER_BIT : 0), GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
 void Framebuffer::cleanup()
 {
     if (fbo)
