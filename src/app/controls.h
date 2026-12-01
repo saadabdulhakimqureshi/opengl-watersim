@@ -25,6 +25,7 @@ struct WaterDisturbance;
 //   right mouse    hold to look around
 //   left click     on a cube: pick it up and drag it (release to let go; it keeps its motion)
 //                  on the water: splash; hold and drag to keep stirring
+//   Z / C          hold to make mouse splashes smaller / bigger
 //   1 / 2 / 3      select the cube type: low (red) / medium (blue) / high (green) buoyancy
 //   Q              drop a cube above the cursor
 //   E              throw a cube from the camera toward the cursor
@@ -44,6 +45,8 @@ private:
     Entity *grabbed = nullptr;
     float grabDistance = 0.0f;
     glm::vec3 grabOffset{0.0f};
+
+    float splashScale = 1.0f; // multiplies the radius and strength of mouse splashes
 
     bool stirringWater = false; // left button went down on the water and is still held
 };

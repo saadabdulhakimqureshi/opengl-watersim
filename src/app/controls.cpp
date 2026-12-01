@@ -1,5 +1,7 @@
 #include "app/controls.h"
 
+#include <cmath>
+
 #include <glm/glm.hpp>
 
 #include "rendering/camera.h"
@@ -37,6 +39,9 @@ namespace
     constexpr float SPLASH_RADIUS = 0.03f;
     constexpr float CLICK_STRENGTH = 0.2f; // one splash when the button goes down
     constexpr float STIR_RATE = 3.0f;      // strength per second while the button is held (scaled by deltaTime)
+    constexpr float MIN_SPLASH_SCALE = 0.25f; // Z / C scale both the radius and the strength of splashes
+    constexpr float MAX_SPLASH_SCALE = 3.0f;
+    constexpr float SPLASH_SCALE_RATE = 1.5f; // scale changes by this factor per second while Z or C is held
 
     // Distance along the ray to the plane y = planeY, or false if it never reaches it ahead of the origin.
     bool rayHitsPlane(const glm::vec3 &origin, const glm::vec3 &direction, float planeY, float &t)
@@ -80,6 +85,13 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
     for (int kind = 0; kind < KIND_COUNT; ++kind)
         if (input.wasPressed(GLFW_KEY_1 + kind))
             selectedKind = kind;
+
+    // Z / C: shrink / grow the splashes made by the mouse
+    if (input.isDown(GLFW_KEY_Z))
+        splashScale /= std::pow(SPLASH_SCALE_RATE, deltaTime);
+    if (input.isDown(GLFW_KEY_C))
+        splashScale *= std::pow(SPLASH_SCALE_RATE, deltaTime);
+    splashScale = glm::clamp(splashScale, MIN_SPLASH_SCALE, MAX_SPLASH_SCALE);
 
     // look around while the right mouse button is held (the mouse is captured then, so no picking)
     if (input.isMouseDown(GLFW_MOUSE_BUTTON_RIGHT))
@@ -174,11 +186,11 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
                 if (insidePond && input.wasMousePressed(GLFW_MOUSE_BUTTON_LEFT))
                 {
                     stirringWater = true;
-                    disturbances.push_back({uv, SPLASH_RADIUS, CLICK_STRENGTH});
+                    disturbances.push_back({uv, SPLASH_RADIUS * splashScale, CLICK_STRENGTH * splashScale});
                 }
                 else if (insidePond && stirringWater)
                 {
-                    disturbances.push_back({uv, SPLASH_RADIUS, STIR_RATE * deltaTime});
+                    disturbances.push_back({uv, SPLASH_RADIUS * splashScale, STIR_RATE * deltaTime * splashScale});
                 }
             }
             else
