@@ -25,11 +25,11 @@ Cube *spawnCube(const glm::vec3 &position)
     return result;
 }
 
-void drawObjects(unsigned int shaderProgram)
+void drawObjects(const Shader &shader)
 {
     for (const auto &object : objects)
     {
-        object->drawObject(shaderProgram);
+        object->drawObject(shader);
     }
 }
 

@@ -7,6 +7,7 @@
 class Camera;
 class Water;
 class Cursor;
+class Environment;
 
 // Owns the scene shader programs and the per-frame draw setup.
 //
@@ -14,6 +15,7 @@ class Cursor;
 //   if (!renderer.initialize()) ...
 //   each frame:
 //     renderer.beginFrame(camera, width, height);   // viewport, clear, view/projection/viewPos
+//     renderer.drawEnvironment(environment, waterLevel);  // pond floor, walls, terrain
 //     renderer.drawObjects();                       // lit rigid bodies
 //     renderer.drawCursor(cursor);                  // unlit marker
 //     renderer.drawWater(water);                    // blended over everything opaque, so draw last
@@ -33,11 +35,13 @@ public:
     void cleanup();
 
     void beginFrame(const Camera &camera, int framebufferWidth, int framebufferHeight);
+    void drawEnvironment(const Environment &environment, float waterLevel) const;
     void drawObjects() const;
     void drawCursor(const Cursor &cursor) const;
     void drawWater(const Water &water) const;
 
 private:
+    Shader terrain; // scene.vert + terrain.frag
     Shader object; // scene.vert + object.frag
     Shader flat;   // scene.vert + flat.frag
     Shader water;  // water.vert + water.frag

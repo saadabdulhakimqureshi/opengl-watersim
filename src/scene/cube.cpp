@@ -1,5 +1,7 @@
 #include "scene/cube.h"
 
+#include "graphics/mesh.h"
+
 Cube::Cube(const glm::vec3 &position)
 {
     initializeObject(position);
@@ -10,8 +12,5 @@ Cube::Cube(const glm::vec3 &position)
         glm::vec3(-0.5f),
         glm::vec3(0.5f));
 
-    constexpr int vertexCount =
-        static_cast<int>(sizeof(vertices) / sizeof(vertices[0]) / 3);
-
-    initializeMesh(vertices, vertexCount);
+    initializeMesh(makeCube());
 }

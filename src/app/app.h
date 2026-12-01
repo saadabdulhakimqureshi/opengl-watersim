@@ -8,6 +8,7 @@
 #include "rendering/camera.h"
 #include "rendering/renderer.h"
 #include "scene/cursor.h"
+#include "scene/environment.h"
 
 class Input;
 
@@ -36,10 +37,11 @@ public:
     void shutdown();
 
 private:
-    // Temporary pond layout, shared by the floor cube and the water so they always agree.
-    // Replaced by the environment module later.
+    // Pond layout, shared by the environment, the water and the floor collider so they always agree.
     static constexpr float POND_SIZE = 10.0f;   // width and depth in world units
-    static constexpr float WATER_LEVEL = -1.0f; // world y of the water surface (the floor's top is at -1.5)
+    static constexpr float FLOOR_Y = -1.5f;     // top of the pond floor
+    static constexpr float WATER_LEVEL = -1.0f; // world y of the water surface
+    static constexpr float GROUND_Y = -0.5f;    // terrain around the pond (above the water)
 
     void setupScene();
 
@@ -50,6 +52,7 @@ private:
     Cursor cursor;
     Renderer renderer;
     Water water;
+    Environment environment;
 
     // Disturbances (splashes) collected this frame, consumed by water.update().
     std::vector<WaterDisturbance> disturbances;

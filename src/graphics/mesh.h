@@ -59,3 +59,7 @@ MeshData makeGrid(float size, int resolution, float y);
 // Fullscreen quad in clip space, drawn with GL_TRIANGLE_STRIP.
 // Vertex layout: position(2) + uv(2), upload with {2, 2}.
 MeshData makeFullscreenQuad();
+
+// Unit cube centered on the origin (edges from -0.5 to 0.5), indexed triangles, flat per-face normals.
+// Vertex layout: position(3) + normal(3), upload with {3, 3}.
+MeshData makeCube();

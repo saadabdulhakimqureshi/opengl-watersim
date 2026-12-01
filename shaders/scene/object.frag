@@ -6,7 +6,6 @@
 // Inputs:   FragPos, Normal (from scene.vert)
 // Uniforms: objectColor, viewPos, lightPos, lightColor,
 //           ambientStrength, specularStrength, shininess  (no hardcoded constants)
-//           isFlat (use screen-space flat normals until cubes have real normals)
 // Pairs with: scene.vert
 
 in vec3 FragPos;
@@ -19,15 +18,12 @@ uniform vec3 lightColor;
 uniform float ambientStrength;
 uniform float specularStrength;
 uniform float shininess;
-uniform bool isFlat;
 
 out vec4 FragColor;
 
 void main()
 {
-	vec3 norm = isFlat
-		? normalize(cross(dFdx(FragPos), dFdy(FragPos)))
-		: normalize(Normal);
+	vec3 norm = normalize(Normal);
 
 	vec3 lightDir = normalize(lightPos - FragPos);
 	vec3 viewDir = normalize(viewPos - FragPos);

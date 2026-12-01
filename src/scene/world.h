@@ -12,11 +12,13 @@ struct Manifold
     float penetration = 0.0f;
 };
 
+class Shader;
+
 // mesh specific spawning
 Cube *spawnCube(const glm::vec3 &position);
 
 // base object class
-void drawObjects(unsigned int shaderProgram);
+void drawObjects(const Shader &shader);
 void cleanupObjects();
 void listObjects();
 void updateObjects(float deltaTime);

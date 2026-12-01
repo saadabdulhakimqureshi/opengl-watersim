@@ -21,16 +21,10 @@ void Cursor::move(const glm::vec3 &direction, float deltaTime)
         position += glm::normalize(direction) * speed * deltaTime;
 }
 
-void Cursor::draw(unsigned int shaderProgram) const
+void Cursor::draw(const Shader &shader) const
 {
-    glUseProgram(shaderProgram);
-
-    const glm::mat4 model = glm::translate(glm::mat4(1.0f), position);
-
-    glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"),
-                       1, GL_FALSE, glm::value_ptr(model));
-    glUniform3fv(glGetUniformLocation(shaderProgram, "objectColor"),
-                 1, glm::value_ptr(color));
+    shader.setMat4("model", glm::translate(glm::mat4(1.0f), position));
+    shader.setVec3("objectColor", color);
 
     glPointSize(pointSize);
     point.draw(GL_POINTS);

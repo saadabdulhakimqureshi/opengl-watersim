@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 
 #include "graphics/mesh.h"
+#include "graphics/shader.h"
 
 // A movable 3D point marker, used to choose where to spawn things.
 // Call initialize() once the OpenGL context exists.
@@ -15,8 +16,8 @@ public:
     // Moves along `direction` (any length; zero does nothing) at `speed` units per second.
     void move(const glm::vec3 &direction, float deltaTime);
 
-    // Draws the marker as a point using the given shader program (needs "model" and "objectColor" uniforms).
-    void draw(unsigned int shaderProgram) const;
+    // Draws the marker as a point with the given shader (needs "model" and "objectColor" uniforms).
+    void draw(const Shader &shader) const;
 
     const glm::vec3 &getPosition() const { return position; }
 

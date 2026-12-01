@@ -1,7 +1,10 @@
 #pragma once
 
 #include <glm/glm.hpp>
+#include "graphics/mesh.h"
 #include "physics/boundingRegion.h"
+
+class Shader;
 
 class Object
 {
@@ -15,7 +18,7 @@ public:
     void initializeObject(glm::vec3 position);
     void cleanupMesh();
 
-    virtual void drawObject(unsigned int shaderProgram) const;
+    virtual void drawObject(const Shader &shader) const;
 
     // rigidbody
     virtual void update(float deltaTime, glm::vec3 g);
@@ -75,10 +78,17 @@ public:
         this->color = color;
     }
 
+    // An invisible object still takes part in physics and collision; it is just not drawn.
+    void setVisible(bool visible)
+    {
+        this->visible = visible;
+    }
+
 protected:
     Object() = default;
 
-    void initializeMesh(const float *vertices, int vertexCount);
+    // Uploads the mesh (layout position(3) + normal(3), as built by makeCube()).
+    void initializeMesh(const MeshData &data);
 
     // transform
     glm::vec3 position{0.0f};
@@ -86,6 +96,7 @@ protected:
 
     // visual
     glm::vec3 color{1.0f};
+    bool visible = true;
 
     // rigid body
     glm::vec3 velocity{0.0f};
@@ -96,7 +107,5 @@ protected:
     BoundingRegion localBounds;
 
 private:
-    unsigned int VAO = 0;
-    unsigned int VBO = 0;
-    int vertexCount = 0;
+    Mesh mesh;
 };

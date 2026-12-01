@@ -2,6 +2,8 @@
 
 #include <iostream>
 
+#include <glm/glm.hpp>
+
 void Mesh::upload(const std::vector<float> &vertices,
                   const std::vector<unsigned int> &indices,
                   const std::vector<int> &attributeSizes)
@@ -150,6 +152,46 @@ MeshData makeFullscreenQuad()
         1.0f, -1.0f, 1.0f, 0.0f,
         -1.0f, 1.0f, 0.0f, 1.0f,
         1.0f, 1.0f, 1.0f, 1.0f};
+
+    return data;
+}
+
+MeshData makeCube()
+{
+    MeshData data;
+
+    // For each face: outward normal n and two in-plane axes u, v with u x v = n,
+    // so the corners below run counter-clockwise seen from outside.
+    struct Face
+    {
+        glm::vec3 n, u, v;
+    };
+
+    const glm::vec3 x(1.0f, 0.0f, 0.0f);
+    const glm::vec3 y(0.0f, 1.0f, 0.0f);
+    const glm::vec3 z(0.0f, 0.0f, 1.0f);
+
+    const Face faces[] = {
+        {x, y, z}, {-x, z, y},
+        {y, z, x}, {-y, x, z},
+        {z, x, y}, {-z, y, x}};
+
+    for (const Face &face : faces)
+    {
+        const unsigned int first = static_cast<unsigned int>(data.vertices.size() / 6);
+
+        const glm::vec3 corners[4] = {
+            0.5f * (face.n - face.u - face.v),
+            0.5f * (face.n + face.u - face.v),
+            0.5f * (face.n + face.u + face.v),
+            0.5f * (face.n - face.u + face.v)};
+
+        for (const glm::vec3 &p : corners)
+            data.vertices.insert(data.vertices.end(), {p.x, p.y, p.z, face.n.x, face.n.y, face.n.z});
+
+        data.indices.insert(data.indices.end(),
+                            {first, first + 1, first + 2, first, first + 2, first + 3});
+    }
 
     return data;
 }

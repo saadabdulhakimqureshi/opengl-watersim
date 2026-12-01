@@ -34,6 +34,14 @@ bool App::init()
     if (!water.initialize())
         return false;
 
+    EnvironmentParams environmentParams;
+    environmentParams.pondSize = POND_SIZE;
+    environmentParams.floorY = FLOOR_Y;
+    environmentParams.groundY = GROUND_Y;
+    environment.setParams(environmentParams);
+    if (!environment.initialize())
+        return false;
+
     input = std::make_unique<Input>(window.handle());
     cursor.initialize();
     setupScene();
@@ -42,16 +50,17 @@ bool App::init()
     return true;
 }
 
-// Spawns the starting objects. Temporary: the floor cube stands in for the pond until Environment exists.
+// Spawns the starting objects. The invisible floor cube is the pond floor's collider (its top is at FLOOR_Y).
 void App::setupScene()
 {
-    Cube *floor = spawnCube(glm::vec3(0.0f, -2.0f, 0.0f));
+    Cube *floor = spawnCube(glm::vec3(0.0f, FLOOR_Y - 0.5f, 0.0f)); // 1 unit tall, so its top is at FLOOR_Y
 
     if (floor)
     {
         floor->setScale(glm::vec3(POND_SIZE, 1.0f, POND_SIZE));
         floor->setMass(0.0f);
         floor->setColor(glm::vec3(1.0f));
+        floor->setVisible(false); // the Environment draws the floor; this cube is only its collider
     }
 }
 
@@ -90,6 +99,7 @@ void App::run()
         }
 
         renderer.beginFrame(camera, framebufferWidth, framebufferHeight);
+        renderer.drawEnvironment(environment, WATER_LEVEL);
         renderer.drawObjects();
         updateObjects(deltaTime);
         renderer.drawCursor(cursor);
@@ -106,6 +116,7 @@ void App::shutdown()
     initialized = false;
 
     water.cleanup();
+    environment.cleanup();
     renderer.cleanup();
     cursor.cleanup();
     cleanupObjects();

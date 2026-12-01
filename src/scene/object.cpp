@@ -4,7 +4,8 @@
 
 #include <glad/glad.h>
 #include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
+
+#include "graphics/shader.h"
 
 Object::~Object()
 {
@@ -16,71 +17,23 @@ void Object::initializeObject(glm::vec3 position)
     this->position = position;
 }
 
-void Object::initializeMesh(const float *vertices, int vertexCount)
+void Object::initializeMesh(const MeshData &data)
 {
-    cleanupMesh();
-
-    this->vertexCount = vertexCount;
-
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        vertexCount * 3 * sizeof(float),
-        vertices,
-        GL_STATIC_DRAW);
-
-    glVertexAttribPointer(
-        0,
-        3,
-        GL_FLOAT,
-        GL_FALSE,
-        3 * sizeof(float),
-        nullptr);
-    
-    glEnableVertexAttribArray(0);
-
-    // Normals
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
-    glEnableVertexAttribArray(1);
-
-    glBindVertexArray(0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    mesh.upload(data, {3, 3});
 }
 
-void Object::drawObject(unsigned int shaderProgram) const
+void Object::drawObject(const Shader &shader) const
 {
-    glUseProgram(shaderProgram);
+    if (!visible)
+        return;
 
-    const GLint modelLocation =
-        glGetUniformLocation(shaderProgram, "model");
-
-    const GLint colorLocation =
-        glGetUniformLocation(shaderProgram, "objectColor");
-
-    glm::mat4 model =
-        glm::translate(glm::mat4(1.0f), position);
-
+    glm::mat4 model = glm::translate(glm::mat4(1.0f), position);
     model = glm::scale(model, scale);
 
-    glUniformMatrix4fv(
-        modelLocation,
-        1,
-        GL_FALSE,
-        glm::value_ptr(model));
+    shader.setMat4("model", model);
+    shader.setVec3("objectColor", color);
 
-    glUniform3fv(
-        colorLocation,
-        1,
-        glm::value_ptr(color));
-
-    glBindVertexArray(VAO);
-    glDrawArrays(GL_TRIANGLES, 0, vertexCount);
-    glBindVertexArray(0);
+    mesh.draw(GL_TRIANGLES);
 }
 
 float Object::getInverseMass() const
@@ -171,10 +124,5 @@ BoundingRegion Object::getBoundingRegion() const
 
 void Object::cleanupMesh()
 {
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
-
-    VAO = 0;
-    VBO = 0;
-    vertexCount = 0;
+    mesh.cleanup();
 }
