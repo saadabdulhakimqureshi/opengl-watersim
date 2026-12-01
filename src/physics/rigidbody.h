@@ -22,6 +22,7 @@ public:
     float getInverseMass() const;
 
     const glm::vec3 &getVelocity() const { return velocity; }
+    void setVelocity(const glm::vec3 &newVelocity) { velocity = newVelocity; }
     const glm::vec3 &getAcceleration() const { return acceleration; }
 
     void applyImpulse(const glm::vec3 &impulse);

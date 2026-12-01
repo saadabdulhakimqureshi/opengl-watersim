@@ -29,10 +29,11 @@ Entity &World::spawnBox(const glm::vec3 &position, const glm::vec3 &size, float 
     return *entityList.back();
 }
 
-Entity &World::spawnCube(const glm::vec3 &position)
+Entity &World::spawnCube(const glm::vec3 &position, float density, const glm::vec3 &color)
 {
-    Entity &cube = spawnBox(position, glm::vec3(0.3f), 0.0135f); // density 0.5 (water is 1), so it floats
-    cube.color = glm::vec3(0.1f, 0.5f, 0.1f);
+    const glm::vec3 size(0.3f);
+    Entity &cube = spawnBox(position, size, density * size.x * size.y * size.z);
+    cube.color = color;
     return cube;
 }
 

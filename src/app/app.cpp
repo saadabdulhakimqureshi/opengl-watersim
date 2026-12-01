@@ -77,7 +77,7 @@ void App::run()
 
         input->update();
         disturbances.clear();
-        handleControls(window, *input, camera, cursor, world, renderer, water, disturbances, deltaTime);
+        controls.update(window, *input, camera, cursor, world, renderer, water, disturbances, deltaTime);
         if (window.shouldClose())
             break;
 

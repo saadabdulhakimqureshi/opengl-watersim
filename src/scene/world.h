@@ -30,8 +30,8 @@ public:
 
     // A box of the given size (full dimensions) centered on `position`. mass <= 0 makes it immovable.
     Entity &spawnBox(const glm::vec3 &position, const glm::vec3 &size, float mass);
-    // The default small movable cube.
-    Entity &spawnCube(const glm::vec3 &position);
+    // A small movable cube. density is mass per volume (water is 1.0: below that it floats, higher it sinks).
+    Entity &spawnCube(const glm::vec3 &position, float density, const glm::vec3 &color);
 
     // Applies gravity, integrates every body and resolves collisions between them.
     void step(float deltaTime);

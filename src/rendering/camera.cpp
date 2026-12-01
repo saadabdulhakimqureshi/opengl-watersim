@@ -11,10 +11,19 @@ glm::mat4 Camera::getProjectionMatrix(float aspect) const
     return glm::perspective(glm::radians(fovDegrees), aspect, nearPlane, farPlane);
 }
 
-// https://learnopengl.com/Getting-started/Camera -> Walking Around + Movement Speed
-void Camera::move(const glm::vec3 position, float deltaTime)
+glm::vec3 Camera::screenRay(const glm::vec2 &ndc, float aspect) const
 {
-    const float cameraSpeed = 0.5f; // adjust accordingly
+    // Unproject a point on the far plane and aim at it from the camera.
+    const glm::mat4 inverseViewProjection = glm::inverse(getProjectionMatrix(aspect) * getViewMatrix());
+    glm::vec4 far = inverseViewProjection * glm::vec4(ndc, 1.0f, 1.0f);
+    far /= far.w;
+    return glm::normalize(glm::vec3(far) - position);
+}
+
+// https://learnopengl.com/Getting-started/Camera -> Walking Around + Movement Speed
+void Camera::move(const glm::vec3 position, float deltaTime, float speedScale)
+{
+    const float cameraSpeed = 2.0f * speedScale; // world units per second; adjust accordingly
 
     const glm::vec3 direction =
         getRight() * position.x +

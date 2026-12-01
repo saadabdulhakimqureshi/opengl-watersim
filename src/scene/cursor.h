@@ -20,6 +20,8 @@ public:
     void draw(const Shader &shader) const;
 
     const glm::vec3 &getPosition() const { return position; }
+    void setPosition(const glm::vec3 &newPosition) { position = newPosition; }
+    void setColor(const glm::vec3 &newColor) { color = newColor; }
 
 private:
     glm::vec3 position{0.0f, 0.0f, 1.0f};

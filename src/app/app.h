@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 
+#include "app/controls.h"
 #include "app/window.h"
 #include "physics/buoyancy.h"
 #include "physics/water.h"
@@ -50,6 +51,7 @@ private:
     // Declared first so it is destroyed last, after everything that owns GL resources.
     Window window;
     std::unique_ptr<Input> input; // needs the window handle, so created in init()
+    Controls controls;
     Camera camera;
     Cursor cursor;
     Renderer renderer;
