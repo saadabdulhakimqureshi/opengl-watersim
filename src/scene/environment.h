@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include <glm/glm.hpp>
 
 #include "graphics/mesh.h"
@@ -8,11 +10,15 @@
 // Tunables for the pond and the ground around it (world units).
 struct EnvironmentParams
 {
-    float pondSize = 10.0f;      // width and depth of the pond (must match WaterParams::pondSize)
-    float floorY = -1.5f;        // y of the pond floor
-    float groundY = -0.5f;       // y of the surrounding terrain (the pond walls rise to this)
-    float terrainSize = 40.0f;   // width and depth of the whole terrain square, centered on the pond
-    float textureScale = 0.25f;  // texture repeats per world unit (sampled from world XZ in terrain.frag)
+    float pondSize = 10.0f;     // width and depth of the pond (must match WaterParams::pondSize)
+    float floorY = -1.5f;       // y of the pond floor
+    float groundY = -0.5f;      // y of the surrounding terrain (the pond walls rise to this)
+    float terrainSize = 40.0f;  // width and depth of the whole terrain square, centered on the pond
+    float textureScale = 0.25f; // texture repeats per world unit (sampled from world XZ in terrain.frag)
+
+    // Image for the ground and floor, relative to the working directory (e.g. "assets/sand.png").
+    // Empty, or a file that fails to load, falls back to a generated sand texture.
+    std::string texturePath;
 };
 
 // The pond floor, its walls and the terrain around it: one mesh, one texture.

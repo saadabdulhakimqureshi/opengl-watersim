@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <iostream>
 #include <vector>
 
 namespace
@@ -55,7 +56,7 @@ namespace
     }
 
     // Tileable sandy-gravel RGB texture, generated in code so the project needs no image asset.
-    // Swap it for Texture::load("...") whenever a real image is available.
+    // Used when EnvironmentParams::texturePath is empty or fails to load.
     std::vector<unsigned char> makeSandPixels(int size)
     {
         std::vector<unsigned char> pixels(static_cast<std::size_t>(size) * size * 3);
@@ -110,10 +111,10 @@ bool Environment::initialize()
     addGround(v, -h, -h, h, h, floorY);
 
     // Pond walls, normals pointing into the pond.
-    addQuad(v, {-h, floorY, -h}, {h, floorY, -h}, {h, groundY, -h}, {-h, groundY, -h}, {0.0f, 0.0f, 1.0f});  // far (-z)
-    addQuad(v, {h, floorY, h}, {-h, floorY, h}, {-h, groundY, h}, {h, groundY, h}, {0.0f, 0.0f, -1.0f});     // near (+z)
-    addQuad(v, {-h, floorY, h}, {-h, floorY, -h}, {-h, groundY, -h}, {-h, groundY, h}, {1.0f, 0.0f, 0.0f});  // left (-x)
-    addQuad(v, {h, floorY, -h}, {h, floorY, h}, {h, groundY, h}, {h, groundY, -h}, {-1.0f, 0.0f, 0.0f});     // right (+x)
+    addQuad(v, {-h, floorY, -h}, {h, floorY, -h}, {h, groundY, -h}, {-h, groundY, -h}, {0.0f, 0.0f, 1.0f}); // far (-z)
+    addQuad(v, {h, floorY, h}, {-h, floorY, h}, {-h, groundY, h}, {h, groundY, h}, {0.0f, 0.0f, -1.0f});    // near (+z)
+    addQuad(v, {-h, floorY, h}, {-h, floorY, -h}, {-h, groundY, -h}, {-h, groundY, h}, {1.0f, 0.0f, 0.0f}); // left (-x)
+    addQuad(v, {h, floorY, -h}, {h, floorY, h}, {h, groundY, h}, {h, groundY, -h}, {-1.0f, 0.0f, 0.0f});    // right (+x)
 
     // Terrain around the pond: four rectangles that leave the pond opening free.
     addGround(v, -e, -e, e, -h, groundY); // far strip
@@ -122,6 +123,14 @@ bool Environment::initialize()
     addGround(v, h, -h, e, h, groundY);   // right strip
 
     mesh.upload(v, {}, {3, 3});
+
+    if (!params.texturePath.empty())
+    {
+        if (texture.load(params.texturePath.c_str()))
+            return true;
+
+        std::cerr << "Environment: falling back to the generated sand texture" << std::endl;
+    }
 
     const int textureSize = 256;
     const std::vector<unsigned char> pixels = makeSandPixels(textureSize);

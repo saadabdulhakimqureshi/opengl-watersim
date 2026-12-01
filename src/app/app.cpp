@@ -38,6 +38,7 @@ bool App::init()
     environmentParams.pondSize = POND_SIZE;
     environmentParams.floorY = FLOOR_Y;
     environmentParams.groundY = GROUND_Y;
+    environmentParams.texturePath = "assets/pebbles.png"; // empty (or a failed load) uses the generated sand
     environment.setParams(environmentParams);
     if (!environment.initialize())
         return false;
