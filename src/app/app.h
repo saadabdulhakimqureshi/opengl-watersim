@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "app/window.h"
+#include "physics/buoyancy.h"
 #include "physics/water.h"
 #include "rendering/camera.h"
 #include "rendering/renderer.h"
@@ -53,6 +54,7 @@ private:
     Cursor cursor;
     Renderer renderer;
     Water water;
+    BuoyancyParams buoyancyParams;
     Environment environment;
     World world;
 

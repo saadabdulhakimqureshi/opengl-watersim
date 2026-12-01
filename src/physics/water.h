@@ -50,6 +50,11 @@ public:
     // Use this one mapping everywhere (disturbances, buoyancy, caustics).
     glm::vec2 worldToUV(const glm::vec3 &worldPosition) const;
     void update(const std::vector<WaterDisturbance> &disturbances, float dt);
+
+    // World-space y of the water surface above/below `worldPosition` (only x and z are used), read from a
+    // CPU copy of the height texture. The copy lags the GPU by about one frame (async PBO readback).
+    // Outside the pond, or before the first readback, this is the resting water level (center.y).
+    float sampleHeight(const glm::vec3 &worldPosition) const;
     void render() const;
     void cleanup();
 
@@ -73,6 +78,14 @@ private:
     GLuint textures[2] = {};
     GLuint FBOs[2] = {};
     int currentBuffer = 0;
+
+    // CPU copy of the height channel (R), RESOLUTION * RESOLUTION, row-major (x fastest), filled by
+    // readbackHeights() through two pixel-pack buffers so the GPU never stalls waiting for it.
+    std::vector<float> heights;
+    GLuint pbos[2] = {};
+    int pboWrite = 0;
+    bool pboHasData = false;
+    void readbackHeights();
 
     bool ready = false;
     float timeAccumulator = 0.0f;

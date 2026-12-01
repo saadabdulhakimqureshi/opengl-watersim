@@ -2,6 +2,7 @@
 
 #include "app/controls.h"
 #include "app/input.h"
+#include "physics/buoyancy.h"
 
 #include <glm/glm.hpp>
 
@@ -79,6 +80,9 @@ void App::run()
         handleControls(window, *input, camera, cursor, world, water, disturbances, deltaTime);
         if (window.shouldClose())
             break;
+
+        for (const auto &entity : world.entities())
+            applyBuoyancy(entity->body, water, deltaTime, buoyancyParams);
 
         water.update(disturbances, deltaTime);
 

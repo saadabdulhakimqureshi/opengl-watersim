@@ -1,0 +1,46 @@
+#include "physics/buoyancy.h"
+
+#include <glm/glm.hpp>
+
+#include "physics/rigidbody.h"
+#include "physics/water.h"
+
+void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const BuoyancyParams &params)
+{
+    (void)deltaTime; // forces are queued as accelerations, which step() integrates
+
+    if (body.getInverseMass() == 0.0f)
+        return;
+
+    const BoundingRegion bounds = body.getBoundingRegion();
+    const int n = params.samplesPerAxis > 1 ? params.samplesPerAxis : 1;
+    const float columnArea = body.size.x * body.size.z / static_cast<float>(n * n);
+
+    float submergedVolume = 0.0f;
+    for (int i = 0; i < n; ++i)
+    {
+        for (int j = 0; j < n; ++j)
+        {
+            // Column centers, evenly spread over the footprint
+            const float x = glm::mix(bounds.min.x, bounds.max.x, (i + 0.5f) / n);
+            const float z = glm::mix(bounds.min.z, bounds.max.z, (j + 0.5f) / n);
+            const float surfaceY = water.sampleHeight(glm::vec3(x, 0.0f, z));
+
+            const float depth = glm::clamp(surfaceY - bounds.min.y, 0.0f, body.size.y);
+            submergedVolume += depth * columnArea;
+        }
+    }
+
+    if (submergedVolume <= 0.0f)
+        return;
+
+    const float totalVolume = body.size.x * body.size.y * body.size.z;
+    const float submergedFraction = submergedVolume / totalVolume;
+
+    // Archimedes: F = density * g * displaced volume, as an acceleration a = F / m.
+    const float upward = params.fluidDensity * params.gravity * submergedVolume / body.getMass();
+    body.applyAcceleration(glm::vec3(0.0f, upward, 0.0f));
+
+    // Drag only while in the water, scaled by how much of the body is in it.
+    body.applyAcceleration(-body.getVelocity() * params.linearDrag * submergedFraction);
+}
