@@ -55,6 +55,7 @@ private:
     Renderer renderer;
     Water water;
     BuoyancyParams buoyancyParams;
+    DisturbanceParams disturbanceParams;
     Environment environment;
     World world;
 

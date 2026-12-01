@@ -44,3 +44,27 @@ void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const B
     // Drag only while in the water, scaled by how much of the body is in it.
     body.applyAcceleration(-body.getVelocity() * params.linearDrag * submergedFraction);
 }
+
+void collectDisturbances(const RigidBody &body, const Water &water, float deltaTime,
+                         const DisturbanceParams &params, std::vector<WaterDisturbance> &out)
+{
+    if (body.getInverseMass() == 0.0f)
+        return;
+
+    const BoundingRegion bounds = body.getBoundingRegion();
+    const float surfaceY = water.sampleHeight(body.position);
+    if (bounds.min.y > surfaceY || bounds.max.y < surfaceY)
+        return;
+
+    const glm::vec3 &v = body.getVelocity();
+    const float horizontalSpeed = glm::length(glm::vec2(v.x, v.z));
+    float strength = (v.y - params.horizontalGain * horizontalSpeed) * deltaTime * params.verticalGain;
+    strength = glm::clamp(strength, -params.maxStrength, params.maxStrength);
+    if (strength == 0.0f)
+        return;
+
+    const float halfFootprint = 0.5f * glm::max(body.size.x, body.size.z);
+    const float radius = params.radiusScale * halfFootprint / water.getParams().pondSize; // UV units
+
+    out.push_back({water.worldToUV(body.position), radius, strength});
+}

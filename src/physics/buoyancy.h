@@ -1,7 +1,10 @@
 #pragma once
 
+#include <vector>
+
+#include "physics/water.h" // WaterDisturbance
+
 class RigidBody;
-class Water;
 
 struct BuoyancyParams
 {
@@ -16,3 +19,18 @@ struct BuoyancyParams
 // force (a body has no orientation yet, so the column forces are summed). Call once per frame before
 // World::step; the result is queued as an acceleration that step() consumes.
 void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const BuoyancyParams &params);
+
+struct DisturbanceParams
+{
+    float verticalGain = 0.5f;   // height change per unit of vertical displacement (speed * dt) while crossing the surface
+    float horizontalGain = 0.1f; // dip per unit of horizontal displacement (a small wake)
+    float radiusScale = 1.5f;    // disturbance radius as a multiple of the body's half footprint
+    float maxStrength = 0.05f;   // per-frame cap on |strength|, in world units, to keep the sim stable
+};
+
+// Adds a disturbance where a body is crossing the water surface (its bottom is below the surface and its
+// top above it). Moving down makes a dip, moving up a bump, and sideways motion a small dip. Strength is
+// scaled by deltaTime, so it adds up the same at any frame rate. Fully submerged or airborne bodies add
+// nothing. Call once per body per frame before Water::update.
+void collectDisturbances(const RigidBody &body, const Water &water, float deltaTime,
+                         const DisturbanceParams &params, std::vector<WaterDisturbance> &out);

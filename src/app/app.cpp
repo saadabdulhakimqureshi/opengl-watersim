@@ -82,7 +82,10 @@ void App::run()
             break;
 
         for (const auto &entity : world.entities())
+        {
             applyBuoyancy(entity->body, water, deltaTime, buoyancyParams);
+            collectDisturbances(entity->body, water, deltaTime, disturbanceParams, disturbances);
+        }
 
         water.update(disturbances, deltaTime);
 
