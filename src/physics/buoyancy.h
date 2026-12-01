@@ -22,7 +22,7 @@ void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const B
 
 struct DisturbanceParams
 {
-    float verticalGain = 0.3f;   // previously 0.5fdisplacement (speed * dt) while crossing the surface
+    float verticalGain = 0.4f;   // previously 0.5fdisplacement (speed * dt) while crossing the surface
     float horizontalGain = 0.1f; // dip per unit of horizontal displacement (a small wake)
     float radiusScale = 1.5f;    // disturbance radius as a multiple of the body's half footprint
     float maxStrength = 0.05f;   // per-frame cap on |strength|, in world units, to keep the sim stable
