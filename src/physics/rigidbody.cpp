@@ -18,8 +18,8 @@ void RigidBody::update(float deltaTime, const glm::vec3 &g)
 
     acceleration = g + pendingAcceleration;
 
-    position += velocity * deltaTime + 0.5f * acceleration * deltaTime * deltaTime;
     velocity += acceleration * deltaTime;
+    position += velocity * deltaTime;
 
     pendingAcceleration = glm::vec3(0.0f);
 }
