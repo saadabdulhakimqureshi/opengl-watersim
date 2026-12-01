@@ -76,16 +76,16 @@ bool Water::createBuffers()
 bool Water::createShaders()
 {
     disturbShader = loadShader(
-        "shaders/simulation.vert",
-        "shaders/disturb.frag");
+        "shaders/water/simulation.vert",
+        "shaders/water/disturb.frag");
 
     propagateShader = loadShader(
-        "shaders/simulation.vert",
-        "shaders/propagate.frag");
+        "shaders/water/simulation.vert",
+        "shaders/water/propagate.frag");
 
     normalShader = loadShader(
-        "shaders/simulation.vert",
-        "shaders/normal.frag");
+        "shaders/water/simulation.vert",
+        "shaders/water/normal.frag");
 
     // loadShader has already printed the reason for any failure.
     return disturbShader != 0 && propagateShader != 0 && normalShader != 0;
