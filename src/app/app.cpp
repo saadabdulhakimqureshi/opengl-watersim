@@ -86,6 +86,9 @@ void App::run()
         if (window.shouldClose())
             break;
 
+        // Preserve mouse-only pushes before object wakes are appended for the water simulation.
+        const auto mouseDisturbances = disturbances;
+
         for (const auto &entity : world.entities())
         {
             applyBuoyancy(entity->body, water, deltaTime, buoyancyParams);
@@ -112,7 +115,7 @@ void App::run()
         renderer.beginFrame(camera, framebufferWidth, framebufferHeight);
         renderer.drawEnvironment(environment, WATER_LEVEL);
         renderer.drawObjects(world);
-        world.step(deltaTime);
+        world.step(deltaTime, water, mouseDisturbances);
         renderer.drawCursor(cursor);
         renderer.drawWater(water, FLOOR_Y); // blended over everything opaque, so last
         renderer.drawHeightView(water, framebufferWidth, framebufferHeight);
