@@ -1,4 +1,4 @@
-#include "app/cursor.h"
+#include "scene/cursor.h"
 
 #include <glad/glad.h>
 #include <glm/gtc/matrix_transform.hpp>

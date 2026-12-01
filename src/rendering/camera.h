@@ -6,6 +6,7 @@ class Camera
 {
 public:
     glm::mat4 getViewMatrix() const;
+    glm::mat4 getProjectionMatrix(float aspect) const;
 
     // camera controls
     void move(const glm::vec3 position, float deltaTime);
@@ -35,4 +36,9 @@ private:
     float yaw = -90.0f;
     float pitch = 0.0f;
     float sensitivity = 0.1f;
+
+    // projection
+    float fovDegrees = 45.0f;
+    float nearPlane = 0.1f;
+    float farPlane = 100.0f;
 };

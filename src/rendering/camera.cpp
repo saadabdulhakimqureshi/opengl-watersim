@@ -6,6 +6,11 @@ glm::mat4 Camera::getViewMatrix() const
     return glm::lookAt(position, position + forward, worldUp);
 }
 
+glm::mat4 Camera::getProjectionMatrix(float aspect) const
+{
+    return glm::perspective(glm::radians(fovDegrees), aspect, nearPlane, farPlane);
+}
+
 // https://learnopengl.com/Getting-started/Camera -> Walking Around + Movement Speed
 void Camera::move(const glm::vec3 position, float deltaTime)
 {

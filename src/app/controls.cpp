@@ -3,7 +3,7 @@
 #include <glm/glm.hpp>
 
 #include "rendering/camera.h"
-#include "app/cursor.h"
+#include "scene/cursor.h"
 #include "physics/water.h"
 #include "scene/world.h"
 #include "app/input.h"
