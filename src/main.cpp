@@ -162,6 +162,7 @@ int main()
 		0.0f, 0.5f, 0.0f};
 
 	// Where the magic happens
+	// - 
 	// 1. Establish VBO and VAO Put vertices into buffer for OpenGL
 
 	// VBO - Vertex Buffer Object(?)
@@ -234,6 +235,9 @@ int main()
 	
 
 	glEnable(GL_DEPTH_TEST);
+	// Enabling Transmission (probably necessary for refraction.)
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 	double lastFrame = glfwGetTime();
 
@@ -242,9 +246,12 @@ int main()
 
 	if (floor)
 	{
+		//glUniform1i(shaderType, 0);
 		floor->setScale(glm::vec3(10.0f, 1.0f, 10.0f));
 		floor->setMass(0.0f);
 		floor->setColor(glm::vec3(1.0f));
+		int floorShaderType = 1;
+		floor->setShader(floorShaderType);
 	}
 	// render loop
 	// -----------
@@ -366,6 +373,8 @@ void processInput(GLFWwindow *window, Camera &camera, float deltaTime, glm::vec3
 	if (fIsPressed && !fWasPressed)
 	{
 		Cube *cube = spawnCube(camera.getPosition() + camera.getForward() * 1.0f);
+		int cubeShader = 1;
+		cube->setShader(cubeShader);
 		applyForceToObject(*cube, camera.getForward(), 100.0f, deltaTime);
 	}
 
@@ -416,7 +425,9 @@ void processInput(GLFWwindow *window, Camera &camera, float deltaTime, glm::vec3
 	const bool pIsPressed = glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS;
 	if (pIsPressed && !pWasPressed)
 	{
-		spawnCube(cursorPosition);
+		Cube *pCube = spawnCube(cursorPosition);
+		int pCubeShader = 2;
+		pCube->setShader(pCubeShader);
 	}
 	pWasPressed = pIsPressed;
 

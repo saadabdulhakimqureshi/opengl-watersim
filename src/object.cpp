@@ -62,10 +62,16 @@ void Object::drawObject(unsigned int shaderProgram) const
     const GLint colorLocation =
         glGetUniformLocation(shaderProgram, "objectColor");
 
+    const GLint shaderType =
+        glGetUniformLocation(shaderProgram, "shaderType");
+
+
     glm::mat4 model =
         glm::translate(glm::mat4(1.0f), position);
 
     model = glm::scale(model, scale);
+    
+    glUniform1i(shaderType, typeOfShader);
 
     glUniformMatrix4fv(
         modelLocation,

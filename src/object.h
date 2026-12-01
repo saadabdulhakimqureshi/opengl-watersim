@@ -75,6 +75,11 @@ public:
         this->color = color;
     }
 
+    void setShader(int &typeOfShader)
+    {
+        this->typeOfShader = typeOfShader;
+    }
+
 protected:
     Object() = default;
 
@@ -86,6 +91,7 @@ protected:
 
     // visual
     glm::vec3 color{1.0f};
+    int typeOfShader = 0;
 
     // rigid body
     glm::vec3 velocity{0.0f};

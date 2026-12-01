@@ -6,6 +6,8 @@ uniform vec3 objectColor;
 in vec3 Normal;
 in vec3 FragPos;
 
+//vec3 CameraToPixel = normalize();
+
 uniform vec3 viewPos;
 uniform bool isFlat;
 
@@ -20,16 +22,17 @@ const vec3 lightPos = vec3(1.0, 0.0, 0.0);
 
 
 void main()
-{   
+{   vec3 ambient, norm, lightDir, diffuse, viewDir, reflectDir, specular, result;
+    float diff, specularStrength, spec;
     switch(shaderType){
         case 0: // Flat
             FragColor = vec4(objectColor, 1.0);
             break;
         case 1: // Phong
             // Ambient
-            vec3 ambient = 0.1 * lightColor;
+            ambient = 0.1 * lightColor;
             // Diffuse
-            vec3 norm;
+            norm;
             if (isFlat)
             {
                 norm = normalize(cross(dFdx((FragPos)), dFdy((FragPos))));
@@ -37,20 +40,43 @@ void main()
                 norm = normalize(Normal);
             }
             
-            vec3 lightDir = normalize(lightPos - FragPos);
-            float diff = max(dot(norm, lightDir), 0.0);
-            vec3 diffuse = diff * lightColor;
+            lightDir = normalize(lightPos - FragPos);
+            diff = max(dot(norm, lightDir), 0.0);
+            diffuse = diff * lightColor;
             // Specular
-            float specularStrength = 0.5;
-            vec3 viewDir = normalize(viewPos - FragPos);
-            vec3 reflectDir = reflect(-lightDir, norm);
-            float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.0);
-            vec3 specular = specularStrength * spec * lightColor;
+            specularStrength = 0.5;
+            viewDir = normalize(viewPos - FragPos);
+            reflectDir = reflect(-lightDir, norm);
+            spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.0);
+            specular = specularStrength * spec * lightColor;
 
-            vec3 result = (ambient + diffuse + specular) * objectColor;
+            result = (ambient + diffuse + specular) * objectColor;
             FragColor = vec4(result, 1.0);
             break;
         case 2: // Phong + Refraction
+            // Ambient
+            ambient = 0.1 * lightColor;
+            // Diffuse
+            norm;
+            if (isFlat)
+            {
+                norm = normalize(cross(dFdx((FragPos)), dFdy((FragPos))));
+            } else {
+                norm = normalize(Normal);
+            }
+            
+            lightDir = normalize(lightPos - FragPos);
+            diff = max(dot(norm, lightDir), 0.0);
+            diffuse = diff * lightColor;
+            // Specular
+            specularStrength = 0.5;
+            viewDir = normalize(viewPos - FragPos);
+            reflectDir = reflect(-lightDir, norm);
+            spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.0);
+            specular = specularStrength * spec * lightColor;
+
+            result = (ambient + diffuse + specular) * objectColor;
+            FragColor = vec4(result, 0.25);
             break;
     }
         
