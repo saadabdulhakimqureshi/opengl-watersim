@@ -1,57 +1,155 @@
-#include <glm/glm.hpp>
+#include "mesh.h"
 
-// Horizontal square mesh generation for testing water surfaces at different resolutions
+#include <iostream>
 
-// Generates vertices and UV coordinates for a square mesh of triangles in the x-z plane.
-// Parameters specify the mesh size, number of squares (two triangles) per dimension, and y-coordinate.
-// Stores the generated values in the provided arrays.
-void generateSquareMesh(float size, int resolution, float height, glm::vec3 *positions, glm::vec2 *uvs)
+void Mesh::upload(const std::vector<float> &vertices,
+                  const std::vector<unsigned int> &indices,
+                  const std::vector<int> &attributeSizes)
 {
-    const float halfSize = size * 0.5f;       // Half the grid
-    const float cellSize = size / resolution; // A square dimension
+    cleanup();
 
-    int idx = 0;
+    int floatsPerVertex = 0;
+    for (const int size : attributeSizes)
+        floatsPerVertex += size;
+
+    if (floatsPerVertex <= 0 || vertices.size() % floatsPerVertex != 0)
+    {
+        std::cerr << "ERROR::MESH::INVALID_LAYOUT (" << vertices.size()
+                  << " floats, " << floatsPerVertex << " floats per vertex)\n";
+        return;
+    }
+
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO);
+
+    glBindVertexArray(VAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER,
+                 vertices.size() * sizeof(float),
+                 vertices.data(), GL_STATIC_DRAW);
+
+    indexed = !indices.empty();
+
+    if (indexed)
+    {
+        glGenBuffers(1, &EBO);
+
+        // The element buffer binding is stored in the VAO, so leave it bound until the VAO is unbound.
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                     indices.size() * sizeof(unsigned int),
+                     indices.data(), GL_STATIC_DRAW);
+    }
+
+    const GLsizei stride = static_cast<GLsizei>(floatsPerVertex * sizeof(float));
+    std::size_t offset = 0;
+
+    for (GLuint location = 0; location < attributeSizes.size(); ++location)
+    {
+        glVertexAttribPointer(location, attributeSizes[location], GL_FLOAT, GL_FALSE,
+                              stride, reinterpret_cast<void *>(offset * sizeof(float)));
+        glEnableVertexAttribArray(location);
+
+        offset += attributeSizes[location];
+    }
+
+    count = indexed
+                ? static_cast<GLsizei>(indices.size())
+                : static_cast<GLsizei>(vertices.size() / floatsPerVertex);
+
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+void Mesh::draw(GLenum mode) const
+{
+    if (VAO == 0)
+        return;
+
+    glBindVertexArray(VAO);
+
+    if (indexed)
+        glDrawElements(mode, count, GL_UNSIGNED_INT, nullptr);
+    else
+        glDrawArrays(mode, 0, count);
+
+    glBindVertexArray(0);
+}
+
+void Mesh::cleanup()
+{
+    // Deleting handle 0 is a no-op, so this is safe on an empty Mesh.
+    glDeleteVertexArrays(1, &VAO);
+    glDeleteBuffers(1, &VBO);
+    glDeleteBuffers(1, &EBO);
+
+    VAO = 0;
+    VBO = 0;
+    EBO = 0;
+    count = 0;
+    indexed = false;
+}
+
+MeshData makeGrid(float size, int resolution, float y)
+{
+    MeshData data;
+
+    if (resolution < 2)
+        return data;
+
+    const float half = size * 0.5f;
+
+    data.vertices.reserve(static_cast<std::size_t>(resolution) * resolution * 5);
+
     for (int z = 0; z < resolution; ++z)
     {
         for (int x = 0; x < resolution; ++x)
         {
-            // Positions of square corners
-            const float x0 = x * cellSize - halfSize;
-            const float z0 = z * cellSize - halfSize;
-            const float x1 = x0 + cellSize;
-            const float z1 = z0 + cellSize;
+            const float u = static_cast<float>(x) / (resolution - 1);
+            const float v = static_cast<float>(z) / (resolution - 1);
 
-            const glm::vec3 p00(x0, height, z0);
-            const glm::vec3 p10(x1, height, z0);
-            const glm::vec3 p01(x0, height, z1);
-            const glm::vec3 p11(x1, height, z1);
+            // Position
+            data.vertices.push_back(u * size - half);
+            data.vertices.push_back(y);
+            data.vertices.push_back(v * size - half);
 
-            // Texture coordinates of square corners
-            const float u0 = static_cast<float>(x) / resolution;
-            const float u1 = static_cast<float>(x + 1) / resolution;
-            const float v0 = static_cast<float>(z) / resolution;
-            const float v1 = static_cast<float>(z + 1) / resolution;
-
-            const glm::vec2 uv00(u0, v0);
-            const glm::vec2 uv10(u1, v0);
-            const glm::vec2 uv01(u0, v1);
-            const glm::vec2 uv11(u1, v1);
-
-            // Triangle 1
-            positions[idx] = p00;
-            uvs[idx++] = uv00;
-            positions[idx] = p10;
-            uvs[idx++] = uv10;
-            positions[idx] = p11;
-            uvs[idx++] = uv11;
-
-            // Triangle 2
-            positions[idx] = p11;
-            uvs[idx++] = uv11;
-            positions[idx] = p01;
-            uvs[idx++] = uv01;
-            positions[idx] = p00;
-            uvs[idx++] = uv00;
+            // Texture coordinates
+            data.vertices.push_back(u);
+            data.vertices.push_back(v);
         }
     }
+
+    data.indices.reserve(static_cast<std::size_t>(resolution - 1) * (resolution - 1) * 6);
+
+    for (int z = 0; z < resolution - 1; ++z)
+    {
+        for (int x = 0; x < resolution - 1; ++x)
+        {
+            const unsigned int a = z * resolution + x; // (x, z)
+            const unsigned int b = a + 1;              // (x + 1, z)
+            const unsigned int c = a + resolution;     // (x, z + 1)
+            const unsigned int d = c + 1;              // (x + 1, z + 1)
+
+            // Counter-clockwise when viewed from above (+y).
+            data.indices.insert(data.indices.end(), {a, c, b, b, c, d});
+        }
+    }
+
+    return data;
+}
+
+MeshData makeFullscreenQuad()
+{
+    MeshData data;
+
+    // Triangle-strip order: bottom-left, bottom-right, top-left, top-right.
+    data.vertices = {
+        // position   // uv
+        -1.0f, -1.0f, 0.0f, 0.0f,
+        1.0f, -1.0f, 1.0f, 0.0f,
+        -1.0f, 1.0f, 0.0f, 1.0f,
+        1.0f, 1.0f, 1.0f, 1.0f};
+
+    return data;
 }
