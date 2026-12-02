@@ -5,6 +5,7 @@
 #include <glad/glad.h>
 
 #include "physics/collision.h"
+#include "physics/water.h"
 
 void World::initialize()
 {
@@ -37,8 +38,40 @@ Entity &World::spawnCube(const glm::vec3 &position, float density, const glm::ve
     return cube;
 }
 
-void World::step(float deltaTime)
+void World::applyDisturbancePush(const Water &water, const WaterDisturbance &splash)
 {
+    for (const auto &entity : entityList)
+    {
+        auto &body = entity->body;
+
+        if (body.getInverseMass() == 0.0f)
+            continue;
+
+        if (body.getBoundingRegion().min.y >= water.sampleHeight(body.position))
+            continue;
+
+        const glm::vec2 offset =
+            (water.worldToUV(body.position) - splash.position) * water.getParams().pondSize;
+
+        const float distance = glm::length(offset);
+        const float pushRadius = 1.5f;
+
+        if (distance <= 0.001f || distance >= pushRadius)
+            continue;
+
+        const glm::vec2 direction = offset / distance;
+        const float falloff = 1.0f - distance / pushRadius;
+        const float strength = 4.0f * glm::abs(splash.strength);
+
+        body.applyImpulse(glm::vec3(direction.x, 0.0f, direction.y) * strength * falloff * body.getMass());
+    }
+}
+
+void World::step(float deltaTime, const Water &water, const std::vector<WaterDisturbance> &disturbances)
+{
+    for (const auto &splash : disturbances)
+        applyDisturbancePush(water, splash);
+
     for (const auto &entity : entityList)
         entity->body.update(deltaTime, gravity);
 

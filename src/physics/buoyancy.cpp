@@ -34,6 +34,8 @@ void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const B
     if (submergedVolume <= 0.0f)
         return;
 
+
+    // upward movement
     const float totalVolume = body.size.x * body.size.y * body.size.z;
     const float submergedFraction = submergedVolume / totalVolume;
 
@@ -41,8 +43,20 @@ void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const B
     const float upward = params.fluidDensity * params.gravity * submergedVolume / body.getMass();
     body.applyAcceleration(glm::vec3(0.0f, upward, 0.0f));
 
-    // Drag only while in the water, scaled by how much of the body is in it.
-    body.applyAcceleration(-body.getVelocity() * params.linearDrag * submergedFraction);
+    // wave based movement
+    const glm::vec2 slope = water.sampleGradient(body.position);
+
+    glm::vec3 waveAcceleration = glm::vec3(-slope.x, 0.0f, -slope.y) * params.gravity * submergedFraction;
+
+    waveAcceleration = glm::clamp(waveAcceleration, glm::vec3(-5.0f), glm::vec3(5.0f));
+
+    body.applyAcceleration(waveAcceleration);
+
+    // Drag only while in the water. The drag force is proportional to the displaced water, so as an
+    // acceleration it scales with displaced mass / body mass. Lighter bodies (mostly above the surface)
+    // get a stronger drag per submerged volume, which keeps their bobbing from lasting too long.
+    const float displacedMassRatio = params.fluidDensity * submergedVolume / body.getMass();
+    body.applyAcceleration(-body.getVelocity() * params.linearDrag * displacedMassRatio);
 }
 
 void collectDisturbances(const RigidBody &body, const Water &water, float deltaTime,

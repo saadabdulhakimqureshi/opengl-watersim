@@ -52,12 +52,17 @@ bool App::init()
     return true;
 }
 
-// Spawns the starting objects. The invisible floor cube is the pond floor's collider (its top is at FLOOR_Y).
+// Invisible static boxes provide the pond floor and boundary collisions.
 void App::setupScene()
 {
     Entity &floor = world.spawnBox(glm::vec3(0.0f, FLOOR_Y - 0.5f, 0.0f), // 1 unit tall, so its top is at FLOOR_Y
                                    glm::vec3(POND_SIZE, 1.0f, POND_SIZE), 0.0f);
     floor.visible = false; // the Environment draws the floor; this box is only its collider
+
+    world.spawnBox(glm::vec3(-5.5f, 8.5f, 0.0f), glm::vec3(1.0f, 20.0f, 12.0f), 0.0f).visible = false;
+    world.spawnBox(glm::vec3(5.5f, 8.5f, 0.0f), glm::vec3(1.0f, 20.0f, 12.0f), 0.0f).visible = false;
+    world.spawnBox(glm::vec3(0.0f, 8.5f, -5.5f), glm::vec3(12.0f, 20.0f, 1.0f), 0.0f).visible = false;
+    world.spawnBox(glm::vec3(0.0f, 8.5f, 5.5f), glm::vec3(12.0f, 20.0f, 1.0f), 0.0f).visible = false;
 }
 
 void App::run()
@@ -80,6 +85,9 @@ void App::run()
         controls.update(window, *input, camera, cursor, world, renderer, water, disturbances, deltaTime);
         if (window.shouldClose())
             break;
+
+        // Preserve mouse-only pushes before object wakes are appended for the water simulation.
+        const auto mouseDisturbances = disturbances;
 
         for (const auto &entity : world.entities())
         {
@@ -107,7 +115,7 @@ void App::run()
         renderer.beginFrame(camera, framebufferWidth, framebufferHeight);
         renderer.drawEnvironment(environment, WATER_LEVEL);
         renderer.drawObjects(world);
-        world.step(deltaTime);
+        world.step(deltaTime, water, mouseDisturbances);
         renderer.drawCursor(cursor);
         renderer.drawWater(water, FLOOR_Y); // blended over everything opaque, so last
         renderer.drawHeightView(water, framebufferWidth, framebufferHeight);

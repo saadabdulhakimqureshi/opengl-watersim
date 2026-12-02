@@ -115,10 +115,43 @@ float Water::sampleHeight(const glm::vec3 &worldPosition) const
     const float tx = fx - x0;
     const float tz = fz - z0;
 
-    auto h = [&](int x, int z) { return heights[z * RESOLUTION + x]; };
+    auto h = [&](int x, int z)
+    { return heights[z * RESOLUTION + x]; };
     const float bottom = glm::mix(h(x0, z0), h(x0 + 1, z0), tx);
     const float top = glm::mix(h(x0, z0 + 1), h(x0 + 1, z0 + 1), tx);
     return center.y + glm::mix(bottom, top, tz);
+}
+
+glm::vec2 Water::sampleGradient(const glm::vec3 &worldPosition) const
+{
+    if (heights.empty() || params.pondSize <= 0.0f)
+        return glm::vec2(0.0f);
+
+    const glm::vec2 uv = worldToUV(worldPosition);
+    if (uv.x < 0.0f || uv.x > 1.0f || uv.y < 0.0f || uv.y > 1.0f)
+        return glm::vec2(0.0f);
+
+    const float spacing = texelWorldSize();
+    const float halfSize = params.pondSize * 0.5f;
+
+    glm::vec3 left = worldPosition;
+    glm::vec3 right = worldPosition;
+    glm::vec3 back = worldPosition;
+    glm::vec3 front = worldPosition;
+
+    // Keep samples inside the pond.
+    left.x = glm::max(worldPosition.x - spacing, center.x - halfSize);
+    right.x = glm::min(worldPosition.x + spacing, center.x + halfSize);
+    back.z = glm::max(worldPosition.z - spacing, center.z - halfSize);
+    front.z = glm::min(worldPosition.z + spacing, center.z + halfSize);
+
+    const float slopeX =
+        (sampleHeight(right) - sampleHeight(left)) / (right.x - left.x);
+
+    const float slopeZ =
+        (sampleHeight(front) - sampleHeight(back)) / (front.z - back.z);
+
+    return glm::vec2(slopeX, slopeZ);
 }
 
 void Water::disturb(const WaterDisturbance &object)
