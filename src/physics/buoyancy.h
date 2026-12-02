@@ -9,7 +9,7 @@ class RigidBody;
 struct BuoyancyParams
 {
     float fluidDensity = 1.0f; // mass per unit volume; a body floats if its own density is lower
-    float linearDrag = 4.0f;   // 1/seconds: fraction of velocity removed per second when fully submerged
+    float linearDrag = 4.0f;   // 1/seconds: velocity removed per second, per unit of displaced-water mass / body mass (1 for a body floating in equilibrium)
     float gravity = 9.81f;     // magnitude of g (should match World's gravity)
     int samplesPerAxis = 3;    // water heights are sampled on an n x n grid under the footprint
 };
