@@ -1,84 +1,6 @@
-#include "environment.h"
+#include "physics/collision.h"
 
-#include <iostream>
-#include <memory>
-#include <vector>
-
-int MAX_CUBES = 20;
-
-namespace
-{
-    std::vector<std::unique_ptr<Object>> objects;
-
-    glm::vec3 gravity{0.0f, -9.81f, 0.0f};
-}
-
-Cube *spawnCube(const glm::vec3 &position)
-{
-    // if (objects.size() == MAX_CUBES)
-    //     return nullptr;
-    auto cube = std::make_unique<Cube>(position);
-    Cube *result = cube.get();
-
-    objects.push_back(std::move(cube));
-
-    return result;
-}
-
-void drawObjects(unsigned int shaderProgram)
-{
-    for (const auto &object : objects)
-    {
-        object->drawObject(shaderProgram);
-    }
-}
-
-void updateObjects(float deltaTime)
-{
-    for (const auto &object : objects)
-    {
-        object->update(deltaTime, gravity);
-    }
-
-    for (std::size_t i = 0; i < objects.size(); ++i)
-    {
-        for (std::size_t j = i + 1; j < objects.size(); ++j)
-        {
-            Manifold collision{objects[i].get(), objects[j].get()};
-
-            if (detectCollision(collision))
-            {
-                resolveCollision(collision);
-                positionalCorrection(collision);
-            }
-        }
-    }
-}
-
-void cleanupObjects()
-{
-    objects.clear();
-}
-
-void listObjects()
-{
-    std::cout << "Cube Total: " << objects.size() << '\n';
-
-    for (std::size_t i = 0; i < objects.size(); ++i)
-    {
-        const glm::vec3 &p = objects[i]->getPosition();
-
-        std::cout << "Cube #" << i + 1 << ": ("
-                  << p.x << ", "
-                  << p.y << ", "
-                  << p.z << ")\n";
-    }
-}
-
-void applyForceToObject(Object &object, glm::vec3 force, float magnitude, float deltaTime)
-{
-    object.applyForce(force, magnitude, deltaTime);
-}
+#include "physics/rigidbody.h"
 
 // Adapted to 3D AABBs from Randy Gaul's tutorial:
 // https://code.tutsplus.com/how-to-create-a-custom-2d-physics-engine-the-basics-and-impulse-resolution--gamedev-6331t
@@ -90,8 +12,8 @@ bool detectCollision(Manifold &collision)
     if (!collision.A || !collision.B || collision.A == collision.B)
         return false;
 
-    const Object &A = *collision.A;
-    const Object &B = *collision.B;
+    const RigidBody &A = *collision.A;
+    const RigidBody &B = *collision.B;
     const BoundingRegion boundsA = A.getBoundingRegion();
     const BoundingRegion boundsB = B.getBoundingRegion();
 
@@ -128,8 +50,8 @@ bool detectCollision(Manifold &collision)
 
 void resolveCollision(const Manifold &collision)
 {
-    Object &A = *collision.A;
-    Object &B = *collision.B;
+    RigidBody &A = *collision.A;
+    RigidBody &B = *collision.B;
     const glm::vec3 &normal = collision.normal;
 
     // Calculate relative velocity along the normal.
@@ -149,8 +71,8 @@ void resolveCollision(const Manifold &collision)
         return;
 
     const float e = glm::min(
-        A.getRestitution(),
-        B.getRestitution());
+        A.restitution,
+        B.restitution);
 
     // Calculate impulse magnitude.
     float j = -(1.0f + e) * velAlongNormal;
@@ -165,8 +87,8 @@ void resolveCollision(const Manifold &collision)
 
 void positionalCorrection(const Manifold &collision)
 {
-    Object &A = *collision.A;
-    Object &B = *collision.B;
+    RigidBody &A = *collision.A;
+    RigidBody &B = *collision.B;
 
     const float inverseMassA = A.getInverseMass();
     const float inverseMassB = B.getInverseMass();
@@ -179,8 +101,19 @@ void positionalCorrection(const Manifold &collision)
     constexpr float slop = 0.01f;
 
     const glm::vec3 correction = collision.normal *
-        (glm::max(collision.penetration - slop, 0.0f) * percent / inverseMassSum);
+                                 (glm::max(collision.penetration - slop, 0.0f) * percent / inverseMassSum);
 
-    A.setPosition(A.getPosition() - correction * inverseMassA);
-    B.setPosition(B.getPosition() + correction * inverseMassB);
+    A.position -= correction * inverseMassA;
+    B.position += correction * inverseMassB;
+}
+
+bool collide(RigidBody &a, RigidBody &b)
+{
+    Manifold collision{&a, &b};
+    if (!detectCollision(collision))
+        return false;
+
+    resolveCollision(collision);
+    positionalCorrection(collision);
+    return true;
 }

@@ -6,10 +6,16 @@ class Camera
 {
 public:
     glm::mat4 getViewMatrix() const;
+    glm::mat4 getProjectionMatrix(float aspect) const;
 
     // camera controls
-    void move(const glm::vec3 position, float deltaTime);
+    // speedScale multiplies the base movement speed (for example to sprint).
+    void move(const glm::vec3 position, float deltaTime, float speedScale = 1.0f);
     void rotate(float xoffset, float yoffset);
+
+    // Unit direction of the ray from the camera through a point on screen, given in normalized device
+    // coordinates (x, y in [-1, 1], +y up). `aspect` is width / height.
+    glm::vec3 screenRay(const glm::vec2 &ndc, float aspect) const;
 
     const glm::vec3 &getPosition() const
     {
@@ -35,4 +41,9 @@ private:
     float yaw = -90.0f;
     float pitch = 0.0f;
     float sensitivity = 0.1f;
+
+    // projection
+    float fovDegrees = 45.0f;
+    float nearPlane = 0.1f;
+    float farPlane = 100.0f;
 };
