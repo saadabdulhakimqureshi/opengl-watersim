@@ -2,8 +2,6 @@
 
 #include <glad/glad.h>
 
-#include <cstdio>
-
 #include "physics/water.h"
 #include "rendering/camera.h"
 #include "scene/cursor.h"

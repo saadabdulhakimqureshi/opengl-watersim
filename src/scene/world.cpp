@@ -2,8 +2,6 @@
 
 #include <iostream>
 
-#include <glad/glad.h>
-
 #include "physics/collision.h"
 #include "physics/water.h"
 
@@ -38,6 +36,7 @@ Entity &World::spawnCube(const glm::vec3 &position, float density, const glm::ve
     return cube;
 }
 
+// Applies a push/impulse to any entity that is in the range of the water and the force is based on distance from the disturbance's center
 void World::applyDisturbancePush(const Water &water, const WaterDisturbance &splash)
 {
     for (const auto &entity : entityList)
@@ -67,6 +66,7 @@ void World::applyDisturbancePush(const Water &water, const WaterDisturbance &spl
     }
 }
 
+// Moves cube according to water splashes and gravity and then resolves any overlap in the final loop
 void World::step(float deltaTime, const Water &water, const std::vector<WaterDisturbance> &disturbances)
 {
     for (const auto &splash : disturbances)
@@ -80,12 +80,14 @@ void World::step(float deltaTime, const Water &water, const std::vector<WaterDis
             collide(entityList[i]->body, entityList[j]->body);
 }
 
+// Draws all entities in one call from the list of locations
 void World::draw(const Shader &shader) const
 {
     for (const auto &entity : entityList)
         entity->draw(shader);
 }
 
+// For debug if needed
 void World::list() const
 {
     std::cout << "Entity total: " << entityList.size() << '\n';

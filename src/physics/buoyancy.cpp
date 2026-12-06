@@ -59,6 +59,7 @@ void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const B
     body.applyAcceleration(-body.getVelocity() * params.linearDrag * displacedMassRatio);
 }
 
+// This is the function where ripples on the water surfacefrom objects moving in the water are made!
 void collectDisturbances(const RigidBody &body, const Water &water, float deltaTime,
                          const DisturbanceParams &params, std::vector<WaterDisturbance> &out)
 {

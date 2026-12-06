@@ -45,7 +45,7 @@ public:
     const glm::vec3 &getGravity() const { return gravity; }
     void setGravity(const glm::vec3 &g) { gravity = g; }
 
-    void list() const; // prints every entity position (debug)
+    void list() const; // prints every entity position (for debug)
 
 private:
     void applyDisturbancePush(const Water &water, const WaterDisturbance &splash);

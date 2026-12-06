@@ -15,9 +15,9 @@ struct Entity
     const Mesh *mesh = nullptr; // unit cube scaled by body.size
     glm::vec3 color{1.0f};
 
-    // An invisible entity still takes part in physics and collision; it is just not drawn.
+    // For the invisible boundary walls
     bool visible = true;
 
-    // Needs "model" and "objectColor" uniforms.
+    // Passes on the entity's color and model (matrix with position and size) to the shader to draw
     void draw(const Shader &shader) const;
 };
