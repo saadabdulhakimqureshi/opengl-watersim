@@ -14,23 +14,11 @@ class Renderer;
 struct Entity;
 struct WaterDisturbance;
 
-// Maps this frame's input to actions. Call update() once per frame after Input::update().
-// It keeps the state that outlives a frame (the selected cube type and the cube being dragged).
-//
-// The cursor follows the mouse: it sits on the nearest cube under the pointer, otherwise on the water surface.
-// Anywhere else (the sand) it becomes a black square under the pointer, and Q/E do nothing. The OS cursor is hidden.
-//
-//   Esc            quit
-//   W/A/S/D        move the camera (hold shift to move faster)
-//   right mouse    hold to look around
-//   left click     on a cube: pick it up and drag it (release to let go; it keeps its motion)
-//                  on the water: splash; hold and drag to keep stirring
-//   Z / C          hold to make mouse splashes smaller / bigger
-//   1 / 2 / 3      select the cube type: low (red) / medium (blue) / high (green) buoyancy
-//   Q              drop a cube above the cursor
-//   E              throw a cube from the camera toward the cursor
-//   F1             toggle wireframe
-//   F2             toggle the water height view
+// Handles camera movement, cube selection, dragging and splashes after Input::update().
+// The cursor marks a cube or water; black means placement is blocked.
+// WASD: move, Shift: sprint, right mouse: look, left mouse: drag or splash.
+// 1/2/3: cube type, Q: drop, E: throw, Z/C: splash size.
+// Esc: quit, F1: wireframe, F2: water heights.
 class Controls
 {
 public:

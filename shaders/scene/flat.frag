@@ -1,10 +1,6 @@
 #version 330 core
 
-// Unlit single-color shading (the cursor, debug markers).
-//
-// Job:      output one color, no lighting.
-// Uniforms: objectColor
-// Pairs with: scene.vert
+// Solid color for the cursor and debug markers.
 
 uniform vec3 objectColor;
 

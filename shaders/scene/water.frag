@@ -1,25 +1,6 @@
 #version 330 core
 
-// Water surface fragment shader (Phase 2): Schlick Fresnel, sky reflection,
-// screen-space refraction of the scene behind the water, Beer-Lambert depth tint
-// and a sun highlight, all from the simulated normal.
-//
-// Job:      shade the surface from the simulated normal.
-// Inputs:   FragPos, Normal (from water.vert)
-// Uniforms: viewPos, lightPos, lightColor,
-//           waterColor (color of the water body), absorption (per-channel Beer-Lambert coefficient),
-//           floorDepth (distance from the surface down to the pond floor),
-//           iorAir, iorWater, refractionStrength,
-//           reflectionColor (unit 3), reflectionDepth (unit 4), reflectionDistortion,
-//           sceneColor (unit 1), sceneDepth (unit 2): the scene rendered without the water,
-//           skyHorizonColor, skyZenithColor,
-//           ambientStrength, specularStrength, shininess
-//           (no hardcoded constants; everything is set from C++)
-// Output:   vec4 FragColor, the final opaque color (the scene is already inside it, so no blending)
-//
-// Refraction is done in screen space: the scene texture is sampled at an offset
-// proportional to the surface normal's horizontal part. Samples that belong to
-// something in front of the water (an object above the surface) are rejected.
+// Water shading with Fresnel reflection, screen-space refraction and depth tint.
 
 in vec3 FragPos;
 in vec3 Normal;
@@ -78,9 +59,8 @@ void main()
     if (dot(refractDir, refractDir) == 0.0)
         fresnel = 1.0;
 
-    // Reflection: the mirrored scene, sampled at this fragment's screen position (the mirrored camera
-    // shares the plane, so the screen coordinates agree), bent by the normal. Pixels where the mirrored
-    // render drew nothing show the sky. From below there is nothing to reflect: show the water body.
+    // Distort the mirrored scene with the surface normal; use sky for empty pixels.
+    // Underwater, use the water color instead.
     vec2 sceneUV = gl_FragCoord.xy / vec2(textureSize(sceneColor, 0));
     vec2 reflectUV = sceneUV + normal.xz * reflectionDistortion;
     vec3 reflectDir = reflect(-viewDir, normal);

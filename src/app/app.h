@@ -16,11 +16,6 @@
 class Input;
 
 // Owns everything the program needs and runs the frame loop.
-//
-//   App app;
-//   if (!app.init()) return -1;
-//   app.run();
-//
 // Shutdown happens in the destructor (or an explicit shutdown()).
 class App
 {

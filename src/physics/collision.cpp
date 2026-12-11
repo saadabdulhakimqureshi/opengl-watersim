@@ -48,7 +48,7 @@ bool detectCollision(Manifold &collision)
     return true;
 }
 
-// If objects are headed towards each other this applies equal and opposite impulses as they collide so they "bounce" off each other
+// Apply collision impulses if the bodies are moving toward each other.
 void resolveCollision(const Manifold &collision)
 {
     RigidBody &A = *collision.A;
@@ -86,7 +86,7 @@ void resolveCollision(const Manifold &collision)
     B.applyImpulse(impulse);
 }
 
-// if objects are overlapping positionally, this corrects that
+// Separate overlapping bodies.
 void positionalCorrection(const Manifold &collision)
 {
     RigidBody &A = *collision.A;

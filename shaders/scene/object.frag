@@ -1,12 +1,6 @@
 #version 330 core
 
-// Phong lighting (ambient + diffuse + specular) for floating objects.
-//
-// Job:      light the object and tint it with its color.
-// Inputs:   FragPos, Normal (from scene.vert)
-// Uniforms: objectColor, viewPos, lightPos, lightColor,
-//           ambientStrength, specularStrength, shininess  (no hardcoded constants)
-// Pairs with: scene.vert
+// Phong lighting for floating objects.
 
 in vec3 FragPos;
 in vec3 Normal;

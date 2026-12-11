@@ -1,14 +1,6 @@
 #version 330 core
 
-// Water surface vertex shader.
-//
-// Job:      displace each grid vertex vertically by the simulated height, then transform to clip space.
-//           Also rebuilds the surface normal from the sim texture and passes it on (smoothly interpolated).
-// Inputs:   location 0 = position (vec3), location 1 = uv (vec2)   (layout of makeGrid)
-// Uniforms: model, view, projection,
-//           waterTexture (sim texture: R height, G velocity, B normal.x, A normal.z)
-// Outputs:  vec3 FragPos (world space, after displacement), vec3 Normal (world space)
-// Used by:  main/Renderer when drawing the water, with water.frag
+// Displace the water grid and read its normals from the simulation texture.
 
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec2 aUV;
@@ -24,8 +16,7 @@ out vec3 Normal;
 
 void main()
 {
-    // makeGrid puts vertex (x, z) exactly on texel (x, z): u = x / (size - 1).
-    // Fetch that texel directly instead of filtering, so there is no half-texel offset.
+    // Grid vertices line up with texels. Fetch directly to avoid a half-texel offset.
     ivec2 size = textureSize(waterTexture, 0);
     ivec2 texel = ivec2(aUV * vec2(size - ivec2(1)) + 0.5);
     vec4 state = texelFetch(waterTexture, texel, 0);

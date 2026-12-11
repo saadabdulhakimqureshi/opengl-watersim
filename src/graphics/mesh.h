@@ -21,7 +21,7 @@ public:
     Mesh() = default;
     ~Mesh() { cleanup(); }
 
-    // Owns GL handles, so it must not be copied (same rule as World).
+    // GL resources cannot be shared by copying.
     Mesh(const Mesh &) = delete;
     Mesh &operator=(const Mesh &) = delete;
 

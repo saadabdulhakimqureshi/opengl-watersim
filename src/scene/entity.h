@@ -18,6 +18,6 @@ struct Entity
     // For the invisible boundary walls
     bool visible = true;
 
-    // Passes on the entity's color and model (matrix with position and size) to the shader to draw
+    // Set the color and model matrix, then draw the mesh.
     void draw(const Shader &shader) const;
 };

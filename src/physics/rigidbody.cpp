@@ -51,13 +51,12 @@ void RigidBody::transferEnergy(float joules)
     if (getInverseMass() == 0.0f)
         return;
 
-    // To square the vectors' magnitudes, dot's used
-    // This checks if the body is moving at all and if not it just returns
+    // Skip bodies at rest.
     const float speedSquared = glm::dot(velocity, velocity);
     if (speedSquared <= 0.0f)
         return;
 
-    // Uses the kinetic energy formula (E = 0.5 * m * (v^2)) to update velocity
+    // Scale velocity to match the new kinetic energy.
     const float newSpeedSquared = glm::max(0.0f, speedSquared + 2.0f * joules / mass);
     velocity *= std::sqrt(newSpeedSquared / speedSquared);
 }

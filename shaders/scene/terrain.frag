@@ -1,15 +1,6 @@
 #version 330 core
 
-// Ground and surrounding terrain (the environment): texture + Phong lighting,
-// with a depth tint where the fragment is below the water.
-// Caustics (Phase 6) will add causticsTexture and pondSize uniforms here.
-//
-// Inputs:   FragPos, Normal (from scene.vert)
-// Uniforms: terrainTexture (unit 0, sampled with world XZ * textureScale), textureScale,
-//           waterLevel, underwaterColor, underwaterTint (0..1 mix toward underwaterColor at full depth),
-//           tintDepth (depth in world units at which the tint is complete),
-//           viewPos, lightPos, lightColor, ambientStrength, specularStrength, shininess
-// Pairs with: scene.vert
+// Textured terrain with Phong lighting and an underwater tint.
 
 in vec3 FragPos;
 in vec3 Normal;

@@ -13,11 +13,6 @@ class Water;
 struct WaterDisturbance;
 
 // Owns the entities, gravity and the physics step.
-//
-//   World world;
-//   world.initialize();               // after the GL context exists
-//   Entity &box = world.spawnCube(p);
-//   each frame: world.step(dt, water, disturbances); world.draw(shader);
 class World
 {
 public:

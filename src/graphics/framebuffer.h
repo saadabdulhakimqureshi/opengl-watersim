@@ -5,7 +5,7 @@
 
 #include "graphics/texture.h"
 
-// What a Framebuffer renders into. The defaults are an 8-bit RGBA color texture, filtered linearly, no depth.
+// Framebuffer format and filtering options.
 struct FramebufferSpec
 {
     GLint colorFormat = GL_RGBA8;        // internal format, e.g. GL_RGBA8, GL_RGBA32F
@@ -17,36 +17,29 @@ struct FramebufferSpec
 
 // Owns a framebuffer object plus the color (and optional depth) textures it renders into.
 // Textures use GL_CLAMP_TO_EDGE and no mipmaps.
-//
-//   Framebuffer fb;
-//   if (!fb.create(w, h, spec)) ...      // prints the reason on failure
-//   fb.bind();                           // render into it (also sets the viewport to its size)
-//   ...draw...
-//   fb.color().bind(1);                  // sample the result on texture unit 1
-//   fb.resize(newW, newH);               // recreates it only if the size changed (contents are lost)
 class Framebuffer
 {
 public:
     Framebuffer() = default;
     ~Framebuffer() { cleanup(); }
 
-    // Owns GL handles, so it must not be copied (same rule as Mesh, Shader and Texture).
+    // GL resources cannot be shared by copying.
     Framebuffer(const Framebuffer &) = delete;
     Framebuffer &operator=(const Framebuffer &) = delete;
 
     // Returns false if the framebuffer is incomplete (reason printed to std::cerr).
     bool create(int width, int height, const FramebufferSpec &spec);
 
-    // Recreates with the same spec if the size differs; does nothing otherwise. Must follow a successful create().
+    // Resize after create(); keeps the format but discards contents if the size changes.
     bool resize(int width, int height);
 
     // Binds for drawing and reading and sets the viewport to the full texture.
     void bind() const;
 
-    // Clears the color texture (and the depth texture if there is one) of this framebuffer. Binds it.
+    // Binds and clears the color and any depth texture.
     void clear(const glm::vec4 &color) const;
 
-    // Copies the color and depth (if it has depth) to the default framebuffer (the window). Leaves it bound.
+    // Copies color and any depth to the window. Leaves the window framebuffer bound.
     void blitToScreen() const;
 
     void cleanup();

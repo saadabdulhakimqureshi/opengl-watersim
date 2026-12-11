@@ -6,7 +6,7 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
-// Reads a whole text file (e.g. a GLSL source). Throws std::runtime_error if it can't be opened.
+// Reads a shader file. Throws std::runtime_error if it cannot be opened.
 std::string readShaderFile(const char *path);
 
 // Reads, compiles and links a vertex + fragment shader pair into a program.
@@ -16,23 +16,14 @@ std::string readShaderFile(const char *path);
 GLuint loadShader(const char *vertexPath, const char *fragmentPath);
 
 // Owns one linked shader program and caches its uniform locations.
-//
-//   Shader shader;
-//   if (!shader.load("shaders/scene/scene.vert", "shaders/scene/object.frag")) ...
-//   shader.use();
-//   shader.setMat4("view", view);
-//   someLegacyCode(shader.id());   // code that still takes a raw program id
-//
-// The setters make this program current before setting the uniform, so they are safe to call in any order.
-// A uniform name that doesn't exist in the program (or was optimized out because the shader never uses it)
-// prints one warning the first time it is requested and is then ignored.
+// Setters bind the program. Missing uniforms warn once and are ignored.
 class Shader
 {
 public:
     Shader() = default;
     ~Shader() { cleanup(); }
 
-    // Owns a GL program, so it must not be copied (same rule as Mesh).
+    // GL resources cannot be shared by copying.
     Shader(const Shader &) = delete;
     Shader &operator=(const Shader &) = delete;
 

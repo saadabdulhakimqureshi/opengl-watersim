@@ -117,7 +117,7 @@ void App::run()
         renderer.drawObjects(world);
         world.step(deltaTime, water, mouseDisturbances);
         renderer.drawCursor(cursor);
-        renderer.drawWater(water, FLOOR_Y); // blended over everything opaque, so last
+        renderer.drawWater(water, FLOOR_Y); // draw after the opaque scene
         renderer.drawHeightView(water, framebufferWidth, framebufferHeight);
 
         window.swapBuffers();

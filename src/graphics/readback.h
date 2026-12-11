@@ -6,13 +6,8 @@
 
 class Framebuffer;
 
-// Copies one channel of an RGBA32F framebuffer to the CPU without stalling the GPU.
-// Two pixel-pack buffers alternate: each update() starts a copy into one and reads the copy started on the
-// previous call from the other, so the CPU data is one update old.
-//
-//   AsyncReadback readback;
-//   readback.create(width, height);
-//   each frame: readback.update(framebuffer, 0, values);   // values: width * height floats, row-major
+// Copies one RGBA32F channel to the CPU using two alternating buffers.
+// Results are one update old.
 class AsyncReadback
 {
 public:

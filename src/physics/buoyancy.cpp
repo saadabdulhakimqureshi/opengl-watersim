@@ -52,14 +52,12 @@ void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const B
 
     body.applyAcceleration(waveAcceleration);
 
-    // Drag only while in the water. The drag force is proportional to the displaced water, so as an
-    // acceleration it scales with displaced mass / body mass. Lighter bodies (mostly above the surface)
-    // get a stronger drag per submerged volume, which keeps their bobbing from lasting too long.
+    // Scale underwater drag by displaced water mass / body mass.
     const float displacedMassRatio = params.fluidDensity * submergedVolume / body.getMass();
     body.applyAcceleration(-body.getVelocity() * params.linearDrag * displacedMassRatio);
 }
 
-// This is the function where ripples on the water surfacefrom objects moving in the water are made!
+// Add ripples from a body moving through the surface.
 void collectDisturbances(const RigidBody &body, const Water &water, float deltaTime,
                          const DisturbanceParams &params, std::vector<WaterDisturbance> &out)
 {
