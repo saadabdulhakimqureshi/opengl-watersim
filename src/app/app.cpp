@@ -135,13 +135,25 @@ void App::shutdown()
 
 void App::setupScene()
 {
-    // Invisible floor and wall colliders.
+    // Invisible pond floor collider.
     Entity &floor = world.spawnBox(glm::vec3(0.0f, FLOOR_Y - 0.5f, 0.0f),
                                    glm::vec3(POND_SIZE, 1.0f, POND_SIZE), 0.0f);
     floor.visible = false;
 
-    world.spawnBox(glm::vec3(-5.5f, 8.5f, 0.0f), glm::vec3(1.0f, 20.0f, 12.0f), 0.0f).visible = false;
-    world.spawnBox(glm::vec3(5.5f, 8.5f, 0.0f), glm::vec3(1.0f, 20.0f, 12.0f), 0.0f).visible = false;
-    world.spawnBox(glm::vec3(0.0f, 8.5f, -5.5f), glm::vec3(12.0f, 20.0f, 1.0f), 0.0f).visible = false;
-    world.spawnBox(glm::vec3(0.0f, 8.5f, 5.5f), glm::vec3(12.0f, 20.0f, 1.0f), 0.0f).visible = false;
+    // Terrain colliders extending from the pond floor to ground level.
+    const float half = POND_SIZE * 0.5f;
+    const float outer = 20.0f; // Half the terrain size.
+    const float slabBottom = FLOOR_Y - 1.0f;
+    const float slabHeight = GROUND_Y - slabBottom;
+    const float slabY = GROUND_Y - 0.5f * slabHeight;
+    const float slabWidth = outer - half;
+    const float slabCenter = half + 0.5f * slabWidth;
+
+    // Left and right terrain slabs.
+    world.spawnBox(glm::vec3(-slabCenter, slabY, 0.0f), glm::vec3(slabWidth, slabHeight, 2.0f * outer), 0.0f).visible = false;
+    world.spawnBox(glm::vec3(slabCenter, slabY, 0.0f), glm::vec3(slabWidth, slabHeight, 2.0f * outer), 0.0f).visible = false;
+
+    // Front and back terrain slabs.
+    world.spawnBox(glm::vec3(0.0f, slabY, -slabCenter), glm::vec3(POND_SIZE, slabHeight, slabWidth), 0.0f).visible = false;
+    world.spawnBox(glm::vec3(0.0f, slabY, slabCenter), glm::vec3(POND_SIZE, slabHeight, slabWidth), 0.0f).visible = false;
 }

@@ -14,36 +14,37 @@
 
 namespace
 {
-    // Cube densities and colors (keys 1–3).
     struct CubeKind
     {
         float density;
         glm::vec3 color;
     };
 
+    // Cube types in order of increasing buoyancy.
     constexpr int KIND_COUNT = 3;
     const CubeKind KINDS[KIND_COUNT] = {
-        {0.85f, glm::vec3(0.8f, 0.1f, 0.1f)}, // low buoyancy: red, sits deep in the water
-        {0.5f, glm::vec3(0.1f, 0.2f, 0.8f)},  // medium: blue
-        {0.2f, glm::vec3(0.1f, 0.6f, 0.1f)},  // high: green, rides high
+        {0.85f, glm::vec3(0.8f, 0.1f, 0.1f)},
+        {0.5f, glm::vec3(0.1f, 0.2f, 0.8f)},
+        {0.2f, glm::vec3(0.1f, 0.6f, 0.1f)},
     };
 
-    constexpr float SPRINT_MULTIPLIER = 3.0f;       // camera speed while shift is held
-    constexpr float INVALID_CURSOR_DISTANCE = 1.0f; // black marker sits this far along the mouse ray (always in front)
-    constexpr float DROP_HEIGHT = 1.0f;             // Q spawns this far above the cursor
-    constexpr float LAUNCH_SPEED = 16.0f;           // world units per second for cubes thrown with E
-    constexpr float THROW_START = 1.0f;             // E spawns the cube this far in front of the camera
-    constexpr float MAX_DRAG_SPEED = 20.0f;         // world units per second, so a far jump of the mouse can't fling a cube
+    // Camera and cube interaction.
+    constexpr float SPRINT_MULTIPLIER = 3.0f;
+    constexpr float INVALID_CURSOR_DISTANCE = 1.0f;
+    constexpr float DROP_HEIGHT = 1.0f;
+    constexpr float LAUNCH_SPEED = 16.0f;
+    constexpr float THROW_START = 1.0f;
+    constexpr float MAX_DRAG_SPEED = 20.0f;
 
     // Water disturbances.
     constexpr float SPLASH_RADIUS = 0.03f;
-    constexpr float CLICK_STRENGTH = 0.2f;    // one splash when the button goes down
-    constexpr float STIR_RATE = 3.0f;         // strength per second while the button is held (scaled by deltaTime)
-    constexpr float MIN_SPLASH_SCALE = 0.25f; // Z / C scale both the radius and the strength of splashes
+    constexpr float CLICK_STRENGTH = 0.2f;
+    constexpr float STIR_RATE = 3.0f;
+    constexpr float MIN_SPLASH_SCALE = 0.25f;
     constexpr float MAX_SPLASH_SCALE = 3.0f;
-    constexpr float SPLASH_SCALE_RATE = 1.5f; // scale changes by this factor per second while Z or C is held
+    constexpr float SPLASH_SCALE_RATE = 1.5f;
 
-    // Find where the mouse ray intersects a horizontal plane.
+    // Find the intersection between a ray and a horizontal plane.
     bool rayHitsPlane(const glm::vec3 &origin, const glm::vec3 &direction, float planeY, float &t)
     {
         if (direction.y == 0.0f)
@@ -69,6 +70,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
     // Camera movement (WASD and Shift).
     const bool sprint = input.isDown(GLFW_KEY_LEFT_SHIFT) || input.isDown(GLFW_KEY_RIGHT_SHIFT);
     const float moveScale = sprint ? SPRINT_MULTIPLIER : 1.0f;
+
     if (input.isDown(GLFW_KEY_W))
         camera.move(glm::vec3(0.0f, 0.0f, 1.0f), deltaTime, moveScale);
     if (input.isDown(GLFW_KEY_S))
@@ -78,7 +80,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
     if (input.isDown(GLFW_KEY_D))
         camera.move(glm::vec3(1.0f, 0.0f, 0.0f), deltaTime, moveScale);
 
-    // Select the cube type.
+    // Cube selection (1/2/3).
     for (int kind = 0; kind < KIND_COUNT; ++kind)
         if (input.wasPressed(GLFW_KEY_1 + kind))
             selectedKind = kind;
@@ -91,14 +93,13 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
 
     splashScale = glm::clamp(splashScale, MIN_SPLASH_SCALE, MAX_SPLASH_SCALE);
 
-    // Mouse look disables picking and stirring.
+    // Disable other mouse interactions while looking around.
     if (input.isMouseDown(GLFW_MOUSE_BUTTON_RIGHT))
     {
         input.setCursorCaptured(true);
 
-        // Invert screen-space Y for camera pitch.
         const glm::vec2 look = input.mouseDelta();
-        camera.rotate(look.x, -look.y);
+        camera.rotate(look.x, -look.y); // Invert screen-space Y.
 
         grabbed = nullptr;
         stirringWater = false;
@@ -107,7 +108,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
 
     input.setCursorCaptured(false);
 
-    // Build the mouse ray.
+    // Build a ray from the camera through the cursor.
     int framebufferWidth;
     int framebufferHeight;
     window.framebufferSize(framebufferWidth, framebufferHeight);
@@ -119,7 +120,6 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
     const glm::vec3 origin = camera.getPosition();
     const glm::vec3 direction = camera.screenRay(input.mouseNDC(), aspect);
 
-    // Release the cube or stop stirring.
     if (!input.isMouseDown(GLFW_MOUSE_BUTTON_LEFT))
     {
         grabbed = nullptr;
@@ -130,10 +130,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
 
     if (grabbed && deltaTime > 0.0f)
     {
-
-        // Pull toward the cursor with a critically damped spring (an acceleration, not a
-        // velocity override) so buoyancy, water drag and collisions still act on the cube.
-        // Gravity is cancelled so the cube hangs at the cursor; buoyancy then shows as a small lift.
+        // Drag using a critically damped spring so other forces still apply.
         constexpr float STIFFNESS = 200.0f;
         constexpr float DAMPING = 28.3f; // 2 * sqrt(STIFFNESS)
         constexpr float MAX_PULL = 400.0f;
@@ -146,9 +143,9 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
         if (pullMagnitude > MAX_PULL)
             pull *= MAX_PULL / pullMagnitude;
 
+        // Cancel gravity while holding the cube.
         grabbed->body.applyAcceleration(pull - world.getGravity());
 
-        // Keep the dragged cube's speed capped.
         const glm::vec3 velocity = grabbed->body.getVelocity();
         const float speed = glm::length(velocity);
 
@@ -159,8 +156,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
     }
     else
     {
-
-        // Find the closest movable cube under the cursor.
+        // Find the closest movable cube intersecting the ray.
         Entity *hitEntity = nullptr;
         float hitDistance = 0.0f;
 
@@ -184,6 +180,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
             const glm::vec3 hitPoint = origin + direction * hitDistance;
             cursor.setPosition(hitPoint);
 
+            // Preserve the distance and offset at which the cube was grabbed.
             if (input.wasMousePressed(GLFW_MOUSE_BUTTON_LEFT))
             {
                 grabbed = hitEntity;
@@ -193,7 +190,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
         }
         else
         {
-            // Check the water if no cube was hit.
+            // Check the water surface if no cube was hit.
             float t;
 
             if (rayHitsPlane(origin, direction, water.getCenter().y, t))
@@ -206,7 +203,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
 
                 cursorValid = insidePond;
 
-                // Splash on click, then stir while held.
+                // Splash on click and stir while held.
                 if (insidePond && input.wasMousePressed(GLFW_MOUSE_BUTTON_LEFT))
                 {
                     stirringWater = true;
@@ -224,7 +221,7 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
         }
     }
 
-    // Show the selected cube color, or black if the cursor is invalid.
+    // A black cursor indicates an invalid placement.
     if (cursorValid)
     {
         cursor.setColor(KINDS[selectedKind].color);
@@ -256,6 +253,6 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
         const glm::vec3 aim = aimPoint - start;
         const glm::vec3 launchDirection = glm::length(aim) > 0.0f ? glm::normalize(aim) : direction;
 
-        cube.body.applyImpulse(launchDirection * LAUNCH_SPEED * cube.body.getMass()); // Same launch speed for all densities.
+        cube.body.applyImpulse(launchDirection * LAUNCH_SPEED * cube.body.getMass());
     }
 }
