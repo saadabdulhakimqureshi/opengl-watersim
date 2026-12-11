@@ -4,18 +4,20 @@
 
 class RigidBody;
 
+// Contact information for a pair of bodies.
 struct Manifold
 {
     RigidBody *A = nullptr;
     RigidBody *B = nullptr;
-    glm::vec3 normal{0.0f}; // unit, from A toward B
+    glm::vec3 normal{0.0f}; // From A to B
     float penetration = 0.0f;
 };
 
-// AABB collision between two bodies: detection, impulse resolution and positional correction.
 bool detectCollision(Manifold &collision);
 void resolveCollision(const Manifold &collision);
+
+// Separate overlapping bodies.
 void positionalCorrection(const Manifold &collision);
 
-// Detects, resolves and corrects in one call. Returns true if the bodies were touching.
+// Detect and resolve a collision.
 bool collide(RigidBody &a, RigidBody &b);

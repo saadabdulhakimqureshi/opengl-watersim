@@ -2,10 +2,11 @@
 
 int main()
 {
-	App app;
-	if (!app.init())
-		return -1;
+    App app;
 
-	app.run();
-	return 0;
+    if (!app.init())
+        return -1;
+
+    app.run();
+    return 0;
 }

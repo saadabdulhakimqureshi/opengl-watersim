@@ -2,35 +2,29 @@
 
 #include <vector>
 
-#include "physics/water.h" // WaterDisturbance
+#include "physics/water.h"
 
 class RigidBody;
 
 struct BuoyancyParams
 {
-    float fluidDensity = 1.0f; // mass per unit volume; a body floats if its own density is lower
-    float linearDrag = 0.8f;   // 1/seconds: fraction of velocity removed per second when fully submerged
-    float gravity = 9.81f;     // magnitude of g (should match World's gravity)
-    int samplesPerAxis = 3;    // water heights are sampled on an n x n grid under the footprint
+    float fluidDensity = 1.0f; // Mass per unit volume
+    float linearDrag = 4.0f;   // 1/s
+    float gravity = 9.81f;     // Gravity magnitude
+    int samplesPerAxis = 3;    // Samples per footprint axis
 };
 
-// Pushes a body up by the weight of the water it displaces and slows it while submerged.
-// The footprint is split into columns; each uses the water height at its own x/z, so waves change the
-// force (a body has no orientation yet, so the column forces are summed). Call once per frame before
-// World::step; the result is queued as an acceleration that step() consumes.
+// Queue buoyancy, wave push and drag before the physics step.
 void applyBuoyancy(RigidBody &body, const Water &water, float deltaTime, const BuoyancyParams &params);
 
 struct DisturbanceParams
 {
-    float verticalGain = 0.5f;   // height change per unit of vertical displacement (speed * dt) while crossing the surface
-    float horizontalGain = 0.1f; // dip per unit of horizontal displacement (a small wake)
-    float radiusScale = 1.5f;    // disturbance radius as a multiple of the body's half footprint
-    float maxStrength = 0.05f;   // per-frame cap on |strength|, in world units, to keep the sim stable
+    float verticalGain = 0.4f;
+    float horizontalGain = 0.1f; // Wake strength
+    float radiusScale = 1.5f;    // Relative to half the footprint
+    float maxStrength = 0.05f;   // Per-frame strength cap
 };
 
-// Adds a disturbance where a body is crossing the water surface (its bottom is below the surface and its
-// top above it). Moving down makes a dip, moving up a bump, and sideways motion a small dip. Strength is
-// scaled by deltaTime, so it adds up the same at any frame rate. Fully submerged or airborne bodies add
-// nothing. Call once per body per frame before Water::update.
+// Collect ripples from bodies intersecting the water surface.
 void collectDisturbances(const RigidBody &body, const Water &water, float deltaTime,
                          const DisturbanceParams &params, std::vector<WaterDisturbance> &out);

@@ -4,19 +4,17 @@
 
 #include "physics/boundingRegion.h"
 
-// A rigid body with an axis-aligned box shape. Pure physics: no OpenGL, no mesh, no color.
-// The box is centered on `position` and measures `size` along each axis.
+// Physics body with an axis-aligned box shape.
 class RigidBody
 {
 public:
     glm::vec3 position{0.0f};
-    glm::vec3 size{1.0f};
-    float restitution = 0.3f;
+    glm::vec3 size{1.0f};     // Full dimensions
+    float restitution = 0.3f; // 0 = no bounce, 1 = elastic
 
-    // Integrates one step. `g` is gravity; accelerations queued with applyAcceleration are consumed here.
     void update(float deltaTime, const glm::vec3 &g);
 
-    // Zero or negative mass means immovable.
+    // Nonpositive mass makes the body immovable.
     void setMass(float newMass) { mass = newMass; }
     float getMass() const { return mass; }
     float getInverseMass() const;
@@ -26,9 +24,13 @@ public:
     const glm::vec3 &getAcceleration() const { return acceleration; }
 
     void applyImpulse(const glm::vec3 &impulse);
-    void applyForce(const glm::vec3 &force, float deltaTime);                       // impulse = force * dt
+    void applyForce(const glm::vec3 &force, float deltaTime);
     void applyForce(const glm::vec3 &direction, float magnitude, float deltaTime);
-    void applyAcceleration(const glm::vec3 &extra);                                 // lasts for the next update()
+
+    // Queue acceleration for the next update.
+    void applyAcceleration(const glm::vec3 &extra);
+
+    // Change kinetic energy without changing direction.
     void transferEnergy(float joules);
 
     BoundingRegion getBoundingRegion() const;
@@ -36,6 +38,6 @@ public:
 private:
     glm::vec3 velocity{0.0f};
     glm::vec3 acceleration{0.0f};
-    glm::vec3 pendingAcceleration{0.0f};
+    glm::vec3 pendingAcceleration{0.0f}; // Cleared after update()
     float mass = 0.1f;
 };

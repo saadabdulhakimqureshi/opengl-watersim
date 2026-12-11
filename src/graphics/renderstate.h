@@ -2,17 +2,12 @@
 
 #include <glad/glad.h>
 
-// Saves the framebuffer bindings, viewport and depth/blend/cull switches when constructed and restores them
-// when it goes out of scope. Use it in code that renders offscreen in the middle of a frame.
-//
-//   {
-//       RenderStateGuard guard;
-//       ...bind other framebuffers, change the viewport, disable depth testing...
-//   }   // everything is back as it was
+// Saves and restores render state within a scope.
 class RenderStateGuard
 {
 public:
     RenderStateGuard();
+
     ~RenderStateGuard();
 
     RenderStateGuard(const RenderStateGuard &) = delete;

@@ -6,7 +6,7 @@
 
 void Cursor::initialize()
 {
-    // A single vertex at the origin; the model matrix places it.
+    // Keep the vertex at the origin and position it with the model matrix.
     point.upload({0.0f, 0.0f, 0.0f}, {}, {3});
 }
 

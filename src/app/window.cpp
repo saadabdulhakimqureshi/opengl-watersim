@@ -4,7 +4,7 @@
 
 namespace
 {
-    // Whenever the framebuffer size changes (by the OS or the user), keep the viewport matching it.
+    // Keep the viewport in sync with the framebuffer.
     void framebufferSizeCallback(GLFWwindow *, int width, int height)
     {
         glViewport(0, 0, width, height);
@@ -20,13 +20,16 @@ bool Window::create(int width, int height, const char *title)
         std::cerr << "Failed to initialize GLFW" << std::endl;
         return false;
     }
+
     glfwStarted = true;
 
+    // Request an OpenGL 3.3 core context.
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 #ifdef __APPLE__
+    // Required for core contexts on macOS.
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
 
@@ -42,7 +45,7 @@ bool Window::create(int width, int height, const char *title)
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
-    // glad: load all OpenGL function pointers
+    // Load OpenGL functions once the context is current.
     if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
     {
         std::cerr << "Failed to initialize GLAD" << std::endl;
