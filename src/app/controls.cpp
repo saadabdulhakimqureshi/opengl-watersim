@@ -131,15 +131,30 @@ void Controls::update(Window &window, Input &input, Camera &camera, Cursor &curs
     if (grabbed && deltaTime > 0.0f)
     {
 
-        // Drag using velocity so collisions still work.
+        // Pull toward the cursor with a critically damped spring (an acceleration, not a
+        // velocity override) so buoyancy, water drag and collisions still act on the cube.
+        // Gravity is cancelled so the cube hangs at the cursor; buoyancy then shows as a small lift.
+        constexpr float STIFFNESS = 200.0f;
+        constexpr float DAMPING = 28.3f; // 2 * sqrt(STIFFNESS)
+        constexpr float MAX_PULL = 400.0f;
+
         const glm::vec3 grabPoint = origin + direction * grabDistance;
-        glm::vec3 velocity = (grabPoint + grabOffset - grabbed->body.position) / deltaTime;
+        const glm::vec3 error = grabPoint + grabOffset - grabbed->body.position;
+        glm::vec3 pull = error * STIFFNESS - grabbed->body.getVelocity() * DAMPING;
+        const float pullMagnitude = glm::length(pull);
+
+        if (pullMagnitude > MAX_PULL)
+            pull *= MAX_PULL / pullMagnitude;
+
+        grabbed->body.applyAcceleration(pull - world.getGravity());
+
+        // Keep the dragged cube's speed capped.
+        const glm::vec3 velocity = grabbed->body.getVelocity();
         const float speed = glm::length(velocity);
 
         if (speed > MAX_DRAG_SPEED)
-            velocity *= MAX_DRAG_SPEED / speed;
+            grabbed->body.setVelocity(velocity * (MAX_DRAG_SPEED / speed));
 
-        grabbed->body.setVelocity(velocity);
         cursor.setPosition(grabPoint);
     }
     else
