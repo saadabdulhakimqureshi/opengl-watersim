@@ -15,8 +15,7 @@
 
 class Input;
 
-// Owns everything the program needs and runs the frame loop.
-// Shutdown happens in the destructor (or an explicit shutdown()).
+// Manages the simulation and main loop.
 class App
 {
 public:
@@ -26,26 +25,20 @@ public:
     App(const App &) = delete;
     App &operator=(const App &) = delete;
 
-    // Creates the window, renderer, water and starting scene. Returns false on failure (reason already printed).
     bool init();
-
-    // Runs until the window is closed.
     void run();
-
     void shutdown();
 
 private:
-    // Pond layout, shared by the environment, the water and the floor collider so they always agree.
-    static constexpr float POND_SIZE = 10.0f;   // width and depth in world units
-    static constexpr float FLOOR_Y = -1.5f;     // top of the pond floor
-    static constexpr float WATER_LEVEL = -1.0f; // world y of the water surface
-    static constexpr float GROUND_Y = -0.5f;    // terrain around the pond (above the water)
+    // Pond dimensions shared by water, terrain and colliders.
+    static constexpr float POND_SIZE = 10.0f;
+    static constexpr float FLOOR_Y = -1.5f;
+    static constexpr float WATER_LEVEL = -1.0f;
+    static constexpr float GROUND_Y = -0.5f;
 
-    void setupScene();
-
-    // Declared first so it is destroyed last, after everything that owns GL resources.
+    // Keep the GL context alive until the other members are destroyed.
     Window window;
-    std::unique_ptr<Input> input; // needs the window handle, so created in init()
+    std::unique_ptr<Input> input;
     Controls controls;
     Camera camera;
     Cursor cursor;
@@ -56,8 +49,8 @@ private:
     Environment environment;
     World world;
 
-    // Disturbances (splashes) collected this frame, consumed by water.update().
     std::vector<WaterDisturbance> disturbances;
-
     bool initialized = false;
+
+    void setupScene();
 };

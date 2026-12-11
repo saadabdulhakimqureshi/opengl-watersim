@@ -1,8 +1,7 @@
 #version 330 core
 
-// Shared vertex shader for every water simulation pass.
-// Fullscreen quad: location 0 = clip-space position, location 1 = UV.
-
+// Fullscreen quad shared by the water simulation passes.
+// Texture channels: R = height, G = velocity, B = normal.x, A = normal.z.
 layout (location = 0) in vec2 aPos;
 layout (location = 1) in vec2 aUV;
 

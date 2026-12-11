@@ -9,17 +9,19 @@ bool Framebuffer::create(int width, int height, const FramebufferSpec &newSpec)
     w = width;
     h = height;
 
+    // Allocate the render textures.
     colorTexture.allocate(width, height, spec.colorFormat, spec.colorBase, spec.colorType, spec.linear);
     if (spec.depth)
         depthTexture.allocate(width, height, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_FLOAT, false);
 
+    // Attach the textures to the framebuffer.
     glGenFramebuffers(1, &fbo);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, colorTexture.handle(), 0);
     if (spec.depth)
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthTexture.handle(), 0);
 
-    // Float and depth targets aren't guaranteed everywhere, so always check.
+    // Check that the attachments are supported.
     const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -30,6 +32,7 @@ bool Framebuffer::create(int width, int height, const FramebufferSpec &newSpec)
         cleanup();
         return false;
     }
+
     return true;
 }
 
@@ -37,6 +40,7 @@ bool Framebuffer::resize(int width, int height)
 {
     if (fbo != 0 && width == w && height == h)
         return true;
+
     return create(width, height, spec);
 }
 
@@ -69,6 +73,7 @@ void Framebuffer::cleanup()
         glDeleteFramebuffers(1, &fbo);
         fbo = 0;
     }
+
     colorTexture.cleanup();
     depthTexture.cleanup();
     w = h = 0;

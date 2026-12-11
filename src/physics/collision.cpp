@@ -20,46 +20,36 @@ bool detectCollision(Manifold &collision)
     if (!boundsA.intersectsWith(boundsB))
         return false;
 
-    // Calculate the direction between bounding-box centers.
-    const glm::vec3 difference =
-        boundsB.calculateCenter() - boundsA.calculateCenter();
+    // Calculate overlap along each axis.
+    const glm::vec3 difference = boundsB.calculateCenter() - boundsA.calculateCenter();
+    const glm::vec3 combinedHalfSize = (boundsA.calculateDimensions() + boundsB.calculateDimensions()) * 0.5f;
+    const glm::vec3 overlap = combinedHalfSize - glm::abs(difference);
 
-    const glm::vec3 combinedHalfSize =
-        (boundsA.calculateDimensions() +
-         boundsB.calculateDimensions()) *
-        0.5f;
-
-    const glm::vec3 overlap =
-        combinedHalfSize - glm::abs(difference);
-
-    // The smallest overlap determines the collision axis.
+    // Use the axis of least penetration.
     int axis = 0;
-
     if (overlap.y < overlap[axis])
         axis = 1;
-
     if (overlap.z < overlap[axis])
         axis = 2;
 
-    // Unit normal pointing from A toward B.
+    // Point the normal from A to B.
     collision.normal[axis] = difference[axis] >= 0.0f ? 1.0f : -1.0f;
     collision.penetration = overlap[axis];
 
     return true;
 }
 
-// Apply collision impulses if the bodies are moving toward each other.
 void resolveCollision(const Manifold &collision)
 {
     RigidBody &A = *collision.A;
     RigidBody &B = *collision.B;
     const glm::vec3 &normal = collision.normal;
 
-    // Calculate relative velocity along the normal.
+    // Relative velocity along the contact normal.
     const glm::vec3 rv = B.getVelocity() - A.getVelocity();
     const float velAlongNormal = glm::dot(rv, normal);
 
-    // Do not resolve if velocities are separating.
+    // Skip bodies already moving apart.
     if (velAlongNormal > 0.0f)
         return;
 
@@ -67,26 +57,21 @@ void resolveCollision(const Manifold &collision)
     const float inverseMassB = B.getInverseMass();
     const float inverseMassSum = inverseMassA + inverseMassB;
 
-    // Two immovable objects cannot receive a collision impulse.
     if (inverseMassSum == 0.0f)
         return;
 
-    const float e = glm::min(
-        A.restitution,
-        B.restitution);
+    const float e = glm::min(A.restitution, B.restitution);
 
-    // Calculate impulse magnitude.
+    // Calculate the collision impulse.
     float j = -(1.0f + e) * velAlongNormal;
     j /= inverseMassSum;
 
-    // Apply equal and opposite impulses.
     const glm::vec3 impulse = j * normal;
 
     A.applyImpulse(-impulse);
     B.applyImpulse(impulse);
 }
 
-// Separate overlapping bodies.
 void positionalCorrection(const Manifold &collision)
 {
     RigidBody &A = *collision.A;
@@ -99,6 +84,7 @@ void positionalCorrection(const Manifold &collision)
     if (inverseMassSum == 0.0f)
         return;
 
+    // Correct penetration gradually to reduce jitter.
     constexpr float percent = 0.2f;
     constexpr float slop = 0.01f;
 

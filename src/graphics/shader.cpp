@@ -1,4 +1,3 @@
-
 #include "graphics/shader.h"
 
 #include <glm/gtc/type_ptr.hpp>
@@ -26,11 +25,9 @@ std::string readShaderFile(const char *path)
 
 namespace
 {
-    // Compiles one shader stage. Returns 0 on failure.
     GLuint compileShader(GLenum type, const char *path)
     {
         std::string code;
-
         try
         {
             code = readShaderFile(path);
@@ -43,10 +40,12 @@ namespace
 
         const char *source = code.c_str();
 
+        // Compile the shader stage.
         const GLuint shader = glCreateShader(type);
         glShaderSource(shader, 1, &source, nullptr);
         glCompileShader(shader);
 
+        // Check compilation and retrieve the log on failure.
         GLint success = 0;
         glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
 
@@ -78,17 +77,18 @@ GLuint loadShader(const char *vertexPath, const char *fragmentPath)
 
     if (vertexShader == 0 || fragmentShader == 0)
     {
-        glDeleteShader(vertexShader); // deleting 0 is a no-op
+        glDeleteShader(vertexShader);
         glDeleteShader(fragmentShader);
         return 0;
     }
 
+    // Link the vertex and fragment stages.
     const GLuint program = glCreateProgram();
     glAttachShader(program, vertexShader);
     glAttachShader(program, fragmentShader);
     glLinkProgram(program);
 
-    // The shader objects are no longer needed once linked (or if linking failed).
+    // Shader stages are no longer needed after linking.
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
@@ -117,15 +117,12 @@ GLuint loadShader(const char *vertexPath, const char *fragmentPath)
 bool Shader::load(const char *vertexPath, const char *fragmentPath)
 {
     cleanup();
-
     program = loadShader(vertexPath, fragmentPath);
-
     return program != 0;
 }
 
 void Shader::cleanup()
 {
-    // Deleting program 0 is a no-op, so this is safe on an empty Shader.
     glDeleteProgram(program);
 
     program = 0;
@@ -137,27 +134,7 @@ void Shader::use() const
     glUseProgram(program);
 }
 
-GLint Shader::location(const char *name) const
-{
-    const auto cached = locations.find(name);
-
-    if (cached != locations.end())
-        return cached->second;
-
-    const GLint found = glGetUniformLocation(program, name);
-
-    if (found == -1)
-    {
-        std::cerr << "WARNING::SHADER::UNIFORM_NOT_FOUND (" << name
-                  << ") - missing, or optimized out because the shader doesn't use it\n";
-    }
-
-    locations.emplace(name, found);
-    return found;
-}
-
-// A location of -1 (unknown uniform) is ignored by glUniform*, so the setters need no extra checks.
-
+// OpenGL ignores uniform location -1.
 void Shader::setBool(const char *name, bool value) const
 {
     setInt(name, value ? 1 : 0);
@@ -197,4 +174,23 @@ void Shader::setMat4(const char *name, const glm::mat4 &value) const
 {
     use();
     glUniformMatrix4fv(location(name), 1, GL_FALSE, glm::value_ptr(value));
+}
+
+GLint Shader::location(const char *name) const
+{
+    const auto cached = locations.find(name);
+    if (cached != locations.end())
+        return cached->second;
+
+    const GLint found = glGetUniformLocation(program, name);
+
+    if (found == -1)
+    {
+        std::cerr << "WARNING::SHADER::UNIFORM_NOT_FOUND (" << name
+                  << ") - missing, or optimized out because the shader doesn't use it\n";
+    }
+
+    // Cache missing uniforms too, so each warning is only printed once.
+    locations.emplace(name, found);
+    return found;
 }

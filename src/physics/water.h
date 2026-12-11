@@ -9,65 +9,61 @@
 #include "graphics/readback.h"
 #include "graphics/shader.h"
 
-// Everything the simulation shaders need to know about the world and the wave behavior.
+// Wave simulation settings.
 struct WaterParams
 {
-    float pondSize = 10.0f; // world-space width/depth the water surface covers
-    float waveSpeed = 1.0f; // world units per second
-    float damping = 0.6f;   // 1/seconds
-    float maxCFL = 0.7f;    // stability limit on wave speed * dt, in texels per step
+    float pondSize = 10.0f;
+    float waveSpeed = 1.0f; // World units/s
+    float damping = 0.6f;   // 1/s
+    float maxCFL = 0.7f;    // Stability limit (texels per step)
 
-    // The wave equation advances in fixed steps so behavior doesn't depend on frame rate.
-    float timeStep = 1.0f / 60.0f; // seconds per simulation step
-    int maxStepsPerUpdate = 4;     // cap on catch-up steps after a frame hitch (drops leftover time)
+    float timeStep = 1.0f / 60.0f;
+    int maxStepsPerUpdate = 4; // Catch-up limit
 };
 
-// Anything that wants to affect the water simulation
+// A splash or object-generated ripple.
 struct WaterDisturbance
 {
-    glm::vec2 position;
-    float radius;
+    glm::vec2 position; // UV coordinates
+    float radius;       // UV units
     float strength;
 };
 
+// GPU height-field simulation with CPU height sampling.
 class Water
 {
 public:
     Water() = default;
     ~Water() { cleanup(); }
 
-    // Owns GL resources, so it must not be copied.
     Water(const Water &) = delete;
     Water &operator=(const Water &) = delete;
 
-    // Returns false (after printing the reason) if shaders or framebuffers couldn't be created.
-    // update() and render() do nothing until this has succeeded.
     bool initialize();
+    void cleanup();
+
+    void update(const std::vector<WaterDisturbance> &disturbances, float dt);
+    void render() const;
+
+    // Sample the CPU height map (about one frame behind the GPU).
+    float sampleHeight(const glm::vec3 &worldPosition) const;
+
+    // Surface slope (dh/dx, dh/dz).
+    glm::vec2 sampleGradient(const glm::vec3 &worldPosition) const;
+
+    // Map world XZ to simulation UVs.
+    glm::vec2 worldToUV(const glm::vec3 &worldPosition) const;
+
+    glm::mat4 modelMatrix() const;
+
+    // Set pond size before initialize().
     void setParams(const WaterParams &newParams) { params = newParams; }
     const WaterParams &getParams() const { return params; }
 
-    // World position of the water's center (the surface plane sits at center.y).
-    // The surface spans params.pondSize in x and z around it.
     void setCenter(const glm::vec3 &newCenter) { center = newCenter; }
     const glm::vec3 &getCenter() const { return center; }
 
-    // Model matrix to draw the surface mesh at its place in the world.
-    glm::mat4 modelMatrix() const;
-
-    // Maps a world position to sim-texture UV [0,1]: u runs along +x, v along +z.
-    // Use this one mapping everywhere (disturbances, buoyancy, caustics).
-    glm::vec2 worldToUV(const glm::vec3 &worldPosition) const;
-    void update(const std::vector<WaterDisturbance> &disturbances, float dt);
-
-    // World-space y of the water surface above/below `worldPosition` (only x and z are used), read from a
-    // CPU copy of the height texture. The copy lags the GPU by about one frame (async PBO readback).
-    // Outside the pond, or before the first readback, this is the resting water level (center.y).
-    float sampleHeight(const glm::vec3 &worldPosition) const;
-
-    glm::vec2 sampleGradient(const glm::vec3 &worldPosition) const;
-    void render() const;
-    void cleanup();
-
+    // R = height, G = velocity, B/A = normal X/Z.
     GLuint getWaterTexture() const;
 
 private:
@@ -76,30 +72,26 @@ private:
     WaterParams params;
     glm::vec3 center{0.0f};
 
-    // World-space distance between neighboring simulation texels.
-    float texelWorldSize() const { return params.pondSize / (RESOLUTION - 1); }
-
-    // Water surface grid (world-sized, spans params.pondSize) and the fullscreen quad for sim passes.
-    // The grid is built in initialize(), so call setParams() before initialize().
+    // Surface grid and fullscreen simulation quad.
     Mesh surface;
     Mesh simQuad;
 
-    // Ping-pong simulation textures and framebuffers
+    // Ping-pong simulation buffers.
     Framebuffer buffers[2];
-    int currentBuffer = 0;
+    int currentBuffer = 0; // Latest simulation state
 
-    // CPU copy of the height channel (R), RESOLUTION * RESOLUTION, row-major (x fastest), refreshed every
-    // update() through an async readback (one update old, no GPU stall).
+    // CPU height copy with asynchronous readback.
     std::vector<float> heights;
     AsyncReadback heightReadback;
 
     bool ready = false;
     float timeAccumulator = 0.0f;
 
-    // Simulation shader programs
     Shader disturbShader;
     Shader propagateShader;
     Shader normalShader;
+
+    float texelWorldSize() const { return params.pondSize / (RESOLUTION - 1); }
 
     bool createBuffers();
     bool createShaders();

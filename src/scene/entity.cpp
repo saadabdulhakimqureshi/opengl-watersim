@@ -10,7 +10,7 @@ void Entity::draw(const Shader &shader) const
     if (!visible || !mesh)
         return;
 
-    // Build the model matrix from the body position and size.
+    // Scale the shared unit cube to the body dimensions.
     const glm::mat4 model = glm::scale(glm::translate(glm::mat4(1.0f), body.position), body.size);
 
     shader.setMat4("model", model);

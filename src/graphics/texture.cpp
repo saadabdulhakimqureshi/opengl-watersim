@@ -19,6 +19,7 @@ bool Texture::load(const char *path)
         return false;
     }
 
+    // Upload the image and release the CPU pixels.
     const bool ok = create(width, height, channels, pixels);
     stbi_image_free(pixels);
     return ok;
@@ -26,12 +27,19 @@ bool Texture::load(const char *path)
 
 bool Texture::create(int width, int height, int channels, const unsigned char *pixels)
 {
+    // Select the format based on the image channels.
     GLenum format;
     switch (channels)
     {
-    case 1: format = GL_RED; break;
-    case 3: format = GL_RGB; break;
-    case 4: format = GL_RGBA; break;
+    case 1:
+        format = GL_RED;
+        break;
+    case 3:
+        format = GL_RGB;
+        break;
+    case 4:
+        format = GL_RGBA;
+        break;
     default:
         std::cerr << "Texture: unsupported channel count " << channels << std::endl;
         return false;
@@ -48,13 +56,14 @@ bool Texture::create(int width, int height, int channels, const unsigned char *p
     glGenTextures(1, &id);
     glBindTexture(GL_TEXTURE_2D, id);
 
-    // Rows are tightly packed, which is not a multiple of 4 bytes for odd widths with 1 or 3 channels.
+    // Use byte alignment for tightly packed image rows.
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(format), width, height, 0, format, GL_UNSIGNED_BYTE, pixels);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
     glGenerateMipmap(GL_TEXTURE_2D);
 
+    // Tiling and mipmap filtering for surface textures.
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
@@ -71,6 +80,7 @@ void Texture::allocate(int width, int height, GLint internalFormat, GLenum forma
     glBindTexture(GL_TEXTURE_2D, id);
     glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, type, nullptr);
 
+    // Render targets use no mipmaps and clamp at the edges.
     const GLint filter = linear ? GL_LINEAR : GL_NEAREST;
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);

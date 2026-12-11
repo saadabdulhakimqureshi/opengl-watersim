@@ -10,6 +10,7 @@ void Mesh::upload(const std::vector<float> &vertices,
 {
     cleanup();
 
+    // Validate the vertex layout.
     int floatsPerVertex = 0;
     for (const int size : attributeSizes)
         floatsPerVertex += size;
@@ -21,6 +22,7 @@ void Mesh::upload(const std::vector<float> &vertices,
         return;
     }
 
+    // Upload the vertex data.
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
 
@@ -32,18 +34,18 @@ void Mesh::upload(const std::vector<float> &vertices,
                  vertices.data(), GL_STATIC_DRAW);
 
     indexed = !indices.empty();
-
     if (indexed)
     {
         glGenBuffers(1, &EBO);
 
-        // The element buffer binding is stored in the VAO, so leave it bound until the VAO is unbound.
+        // Keep the EBO bound while the VAO is active.
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,
                      indices.size() * sizeof(unsigned int),
                      indices.data(), GL_STATIC_DRAW);
     }
 
+    // Configure the interleaved vertex attributes.
     const GLsizei stride = static_cast<GLsizei>(floatsPerVertex * sizeof(float));
     std::size_t offset = 0;
 
@@ -81,7 +83,6 @@ void Mesh::draw(GLenum mode) const
 
 void Mesh::cleanup()
 {
-    // Deleting handle 0 is a no-op, so this is safe on an empty Mesh.
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &VBO);
     glDeleteBuffers(1, &EBO);
@@ -102,8 +103,8 @@ MeshData makeGrid(float size, int resolution, float y)
 
     const float half = size * 0.5f;
 
+    // Generate vertices and UVs.
     data.vertices.reserve(static_cast<std::size_t>(resolution) * resolution * 5);
-
     for (int z = 0; z < resolution; ++z)
     {
         for (int x = 0; x < resolution; ++x)
@@ -122,8 +123,8 @@ MeshData makeGrid(float size, int resolution, float y)
         }
     }
 
+    // Two triangles per grid cell.
     data.indices.reserve(static_cast<std::size_t>(resolution - 1) * (resolution - 1) * 6);
-
     for (int z = 0; z < resolution - 1; ++z)
     {
         for (int x = 0; x < resolution - 1; ++x)
@@ -133,7 +134,7 @@ MeshData makeGrid(float size, int resolution, float y)
             const unsigned int c = a + resolution;     // (x, z + 1)
             const unsigned int d = c + 1;              // (x + 1, z + 1)
 
-            // Counter-clockwise when viewed from above (+y).
+            // Counter-clockwise winding from above.
             data.indices.insert(data.indices.end(), {a, c, b, b, c, d});
         }
     }
@@ -145,7 +146,7 @@ MeshData makeFullscreenQuad()
 {
     MeshData data;
 
-    // Triangle-strip order: bottom-left, bottom-right, top-left, top-right.
+    // Triangle strip in clip space.
     data.vertices = {
         // position   // uv
         -1.0f, -1.0f, 0.0f, 0.0f,
@@ -176,8 +177,7 @@ MeshData makeCube()
 {
     MeshData data;
 
-    // For each face: outward normal n and two in-plane axes u, v with u x v = n,
-    // so the corners below run counter-clockwise seen from outside.
+    // Face normal and two tangent axes (u x v = n).
     struct Face
     {
         glm::vec3 n, u, v;
@@ -188,10 +188,9 @@ MeshData makeCube()
     const glm::vec3 z(0.0f, 0.0f, 1.0f);
 
     const Face faces[] = {
-        {x, y, z}, {-x, z, y},
-        {y, z, x}, {-y, x, z},
-        {z, x, y}, {-z, y, x}};
+        {x, y, z}, {-x, z, y}, {y, z, x}, {-y, x, z}, {z, x, y}, {-z, y, x}};
 
+    // Build each face around its center, half a unit from the origin.
     for (const Face &face : faces)
     {
         appendQuad(data,

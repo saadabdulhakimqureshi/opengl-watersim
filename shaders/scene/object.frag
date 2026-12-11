@@ -1,7 +1,6 @@
 #version 330 core
 
 // Phong lighting for floating objects.
-
 in vec3 FragPos;
 in vec3 Normal;
 
@@ -17,15 +16,18 @@ out vec4 FragColor;
 
 void main()
 {
-	vec3 norm = normalize(Normal);
+    vec3 norm = normalize(Normal);
 
-	vec3 lightDir = normalize(lightPos - FragPos);
-	vec3 viewDir = normalize(viewPos - FragPos);
+    vec3 lightDir = normalize(lightPos - FragPos);
+    vec3 viewDir = normalize(viewPos - FragPos);
 
-	vec3 ambient = ambientStrength * lightColor;
-	vec3 diffuse = max(dot(norm, lightDir), 0.0) * lightColor;
-	vec3 reflectDir = reflect(-lightDir, norm);
-	vec3 specular = specularStrength * pow(max(dot(viewDir, reflectDir), 0.0), shininess) * lightColor;
+    // Ambient and diffuse lighting.
+    vec3 ambient = ambientStrength * lightColor;
+    vec3 diffuse = max(dot(norm, lightDir), 0.0) * lightColor;
 
-	FragColor = vec4((ambient + diffuse + specular) * objectColor, 1.0);
+    // Specular highlight.
+    vec3 reflectDir = reflect(-lightDir, norm);
+    vec3 specular = specularStrength * pow(max(dot(viewDir, reflectDir), 0.0), shininess) * lightColor;
+
+    FragColor = vec4((ambient + diffuse + specular) * objectColor, 1.0);
 }

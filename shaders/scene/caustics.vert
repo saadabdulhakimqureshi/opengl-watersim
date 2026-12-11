@@ -1,6 +1,6 @@
 #version 330 core
 
-// TODO: project refracted light from the water onto the pond floor.
+// Project refracted light onto the pond floor. Not implemented yet.
 
 void main()
 {

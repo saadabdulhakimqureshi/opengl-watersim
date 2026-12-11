@@ -1,38 +1,26 @@
 #pragma once
 
-#include <glad/glad.h> // must come before GLFW
+#include <glad/glad.h> // Include before GLFW.
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 
-// Generic keyboard and mouse state for one window. It knows nothing about what keys do;
-// that mapping lives in controls.cpp.
-// Call update() once per frame, after polling window events.
+// Tracks keyboard and mouse state between frames.
 class Input
 {
 public:
-    // Hides the OS cursor over the window right away (see setCursorCaptured).
     explicit Input(GLFWwindow *window);
 
-    // Samples the keys, mouse buttons and cursor position for this frame.
     void update();
 
-    // GLFW_KEY_* codes.
     bool isDown(int key) const;
-    bool wasPressed(int key) const; // went from up to down since the previous update()
+    bool wasPressed(int key) const; // True on the initial press.
 
-    // GLFW_MOUSE_BUTTON_* codes.
     bool isMouseDown(int button) const;
-    bool wasMousePressed(int button) const; // went from up to down since the previous update()
+    bool wasMousePressed(int button) const;
 
-    // Cursor position in normalized device coordinates (x, y in [-1, 1], +y UP), as of the last update().
-    glm::vec2 mouseNDC() const;
+    glm::vec2 mouseNDC() const;                    // Normalized position, Y up.
+    glm::vec2 mouseDelta() const { return delta; } // Screen coordinates, Y down.
 
-    // Cursor movement since the previous update(), in screen coordinates (+x right, +y DOWN).
-    glm::vec2 mouseDelta() const { return delta; }
-
-    // Locks the cursor (for mouse look) or releases it. Released still HIDES the OS cursor over the window,
-    // because the app draws its own. Changing the state resets
-    // mouseDelta() to zero so the cursor jump from the mode change isn't read as movement.
     void setCursorCaptured(bool captured);
 
 private:

@@ -6,23 +6,21 @@
 
 class Framebuffer;
 
-// Copies one RGBA32F channel to the CPU using two alternating buffers.
-// Results are one update old.
+// Double-buffered GPU readback with a one-update delay.
 class AsyncReadback
 {
 public:
     AsyncReadback() = default;
     ~AsyncReadback() { cleanup(); }
 
-    // Owns GL buffers, so it must not be copied.
     AsyncReadback(const AsyncReadback &) = delete;
     AsyncReadback &operator=(const AsyncReadback &) = delete;
 
+    // Allocate buffers matching the source framebuffer size.
     void create(int width, int height);
 
-    // `source` must be an RGBA32F framebuffer of the created size. `channel` is 0..3 (R..A).
-    // `out` is resized to width * height and left unchanged until the first copy has arrived.
-    // Changes the read framebuffer binding (callers that care save and restore it).
+    // Read one channel (0-3) from an RGBA32F framebuffer.
+    // Changes the read framebuffer binding.
     void update(const Framebuffer &source, int channel, std::vector<float> &out);
 
     void cleanup();

@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+// Axis-aligned bounding box in world space.
 class BoundingRegion
 {
 public:
@@ -29,14 +30,10 @@ public:
 
     bool intersectsWith(const BoundingRegion &other) const
     {
-        const glm::vec3 halfSize =
-            calculateDimensions() * 0.5f;
-
-        const glm::vec3 otherHalfSize =
-            other.calculateDimensions() * 0.5f;
-
-        const glm::vec3 distance = glm::abs(
-            calculateCenter() - other.calculateCenter());
+        // Check for overlap on all three axes.
+        const glm::vec3 halfSize = calculateDimensions() * 0.5f;
+        const glm::vec3 otherHalfSize = other.calculateDimensions() * 0.5f;
+        const glm::vec3 distance = glm::abs(calculateCenter() - other.calculateCenter());
 
         for (int axis = 0; axis < 3; ++axis)
         {
@@ -47,8 +44,7 @@ public:
         return true;
     }
 
-    // Ray vs box (slab test). `direction` need not be normalized; `t` is the distance along it to the
-    // first hit (0 if the origin is inside). Returns false if the ray misses or the box is behind it.
+    // Slab test; t is the ray parameter at the first hit.
     bool intersectRay(const glm::vec3 &origin, const glm::vec3 &direction, float &t) const
     {
         float tNear = 0.0f;
@@ -56,6 +52,7 @@ public:
 
         for (int axis = 0; axis < 3; ++axis)
         {
+            // Handle rays parallel to this slab.
             if (direction[axis] == 0.0f)
             {
                 if (origin[axis] < min[axis] || origin[axis] > max[axis])
@@ -68,6 +65,7 @@ public:
             if (t0 > t1)
                 std::swap(t0, t1);
 
+            // Narrow the interval shared by all slabs.
             tNear = glm::max(tNear, t0);
             tFar = glm::min(tFar, t1);
             if (tNear > tFar)

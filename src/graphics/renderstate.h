@@ -2,11 +2,12 @@
 
 #include <glad/glad.h>
 
-// Restores framebuffer bindings, viewport and depth/blend/cull state when leaving scope.
+// Saves and restores render state within a scope.
 class RenderStateGuard
 {
 public:
     RenderStateGuard();
+
     ~RenderStateGuard();
 
     RenderStateGuard(const RenderStateGuard &) = delete;

@@ -2,12 +2,6 @@
 
 #include <cmath>
 
-float RigidBody::getInverseMass() const
-{
-    return mass > 0.0f ? 1.0f / mass : 0.0f;
-}
-
-// updates acceleration, velocity, and position by deltaTime
 void RigidBody::update(float deltaTime, const glm::vec3 &g)
 {
     if (getInverseMass() == 0.0f)
@@ -17,12 +11,18 @@ void RigidBody::update(float deltaTime, const glm::vec3 &g)
         return;
     }
 
+    // Semi-implicit Euler: update velocity before position.
     acceleration = g + pendingAcceleration;
 
     velocity += acceleration * deltaTime;
     position += velocity * deltaTime;
 
     pendingAcceleration = glm::vec3(0.0f);
+}
+
+float RigidBody::getInverseMass() const
+{
+    return mass > 0.0f ? 1.0f / mass : 0.0f;
 }
 
 void RigidBody::applyImpulse(const glm::vec3 &impulse)
@@ -47,16 +47,15 @@ void RigidBody::applyAcceleration(const glm::vec3 &extra)
 
 void RigidBody::transferEnergy(float joules)
 {
-    // Skips immovable bodies
     if (getInverseMass() == 0.0f)
         return;
 
-    // Skip bodies at rest.
+    // A stationary body has no direction to scale.
     const float speedSquared = glm::dot(velocity, velocity);
     if (speedSquared <= 0.0f)
         return;
 
-    // Scale velocity to match the new kinetic energy.
+    // KE = 0.5 * m * v^2; clamp the new energy to zero.
     const float newSpeedSquared = glm::max(0.0f, speedSquared + 2.0f * joules / mass);
     velocity *= std::sqrt(newSpeedSquared / speedSquared);
 }
