@@ -27,6 +27,14 @@ Users can freely navigate the environment, generate waves, and spawn and manipul
 
 The cursor displays the color of the currently selected cube type and turns black when pointing at an invalid placement location.
 
+## Screens
+
+![Water simulation](Images/Screenshot_1.png)
+
+![Water simulation](Images/Screenshot_2.png)
+
+![Water simulation](Images/Screenshot_3.png)
+
 ## Project Setup and Initial Implementation
 
 We found an OpenGL template on learnopengl.com and configured the GLFW, GLAD, and GLM libraries to establish the core framework for our water simulation.
